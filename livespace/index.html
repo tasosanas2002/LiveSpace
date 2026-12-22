@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b3a3e" />
+    <meta name="description" content="Livespace is where you and your friends share posts and photos, chat, plan events and play games." />
+    <link rel="icon" type="image/png" sizes="36x36" href="/favic.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favic.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favic.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/favic.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <script>
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem("ls_theme"); } catch (e) {}
+        if (t !== "dark" && t !== "light") {
+          t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
+    <title>Livespace</title>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/index.jsx"></script>
+  </body>
+</html>
