@@ -1,6 +1,8 @@
 // Comments.jsx
-import React, { useEffect, useMemo, useState, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
+import { Pencil, SendHorizontal, Trash2 } from "lucide-react";
 import { db } from "./firebase";
+import "./Feed.css";
 import {
   addDoc, collection, serverTimestamp, onSnapshot, query, orderBy,
   doc, getDoc, deleteDoc, updateDoc
@@ -144,115 +146,82 @@ export default function Comments({ post, currentUserId }) {
   };
 
   return (
-    <div style={{ marginTop: 8 }}>
-      <div style={{ display: "flex", gap: 8 }}>
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Write a comment…"
-          style={{ flex: 1, padding: "6px 8px", border: "1px solid #ddd", borderRadius: 6 }}
-        />
-        <button onClick={submit} className="btn btn-ghost">Comment</button>
-      </div>
-
+    <div className="comments">
       {items.length > 0 && (
-        <div style={{ marginTop: 8 }}>
+        <ul className="comment-list">
           {items.map((c) => {
-            const u = userCache[c.userId] || { name: "Loading…", photo: FALLBACK_IMAGE };
+            const u = userCache[c.userId] || { name: "…", photo: FALLBACK_IMAGE };
             const ts = c.createdAt?.seconds
-              ? new Date(c.createdAt.seconds * 1000).toLocaleString()
+              ? new Date(c.createdAt.seconds * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })
               : "";
-            const edited = !!c.editedAt;
-
-            const isEditing = editingId === c.id;
 
             return (
-              <div
-                key={c.id}
-                style={{
-                  padding: "8px 0",
-                  borderBottom: "1px solid #f1f1f1",
-                  display: "grid",
-                  gridTemplateColumns: "36px 1fr auto",
-                  gap: 10,
-                  alignItems: "start",
-                }}
-              >
-                {/* Avatar */}
-                <img
-                  src={u.photo}
-                  alt={u.name}
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: "50%",
-                    objectFit: "cover",
-                    border: "1px solid #eee",
-                  }}
-                />
+              <li key={c.id} className="comment">
+                <img className="avatar sm" src={u.photo} alt="" />
 
-                {/* Text + meta */}
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 2 }}>
-                    {u.name}
+                {editingId === c.id ? (
+                  <div className="comment-edit">
+                    <textarea
+                      className="input"
+                      value={editText}
+                      onChange={(e) => setEditText(e.target.value)}
+                      rows={2}
+                      aria-label="Edit comment"
+                    />
+                    <div className="btn-row">
+                      <button onClick={saveEdit} className="btn btn-sm btn-primary">Save</button>
+                      <button onClick={cancelEdit} className="btn btn-sm">Cancel</button>
+                    </div>
                   </div>
-
-                  {!isEditing ? (
-                    <>
-                      <div style={{ fontSize: 14, whiteSpace: "pre-wrap" }}>{c.text}</div>
-                      <div style={{ fontSize: 12, color: "#777", marginTop: 4 }}>
-                        {ts} {edited && <span style={{ marginLeft: 6 }}>(edited)</span>}
+                ) : (
+                  <>
+                    <div className="comment-main">
+                      <div className="comment-bubble">
+                        <strong>{u.name}</strong>
+                        <p>{c.text}</p>
                       </div>
-                    </>
-                  ) : (
-                    <>
-                      <textarea
-                        value={editText}
-                        onChange={(e) => setEditText(e.target.value)}
-                        rows={2}
-                        style={{
-                          width: "100%",
-                          padding: "6px 8px",
-                          border: "1px solid #ddd",
-                          borderRadius: 6,
-                        }}
-                      />
-                      <div style={{ marginTop: 6, display: "flex", gap: 8 }}>
-                        <button onClick={saveEdit} className="btn btn-primary">Save</button>
-                        <button onClick={cancelEdit} className="btn btn-ghost">Cancel</button>
+                      <div className="comment-meta">
+                        {ts}{c.editedAt ? " · edited" : ""}
                       </div>
-                    </>
-                  )}
-                </div>
-
-                {/* Actions */}
-                <div style={{ display: "flex", gap: 6 }}>
-                  {!isEditing && canEdit(c) && (
-                    <button
-                      onClick={() => startEdit(c)}
-                      className="btn btn-ghost"
-                      style={{ padding: "4px 8px" }}
-                      title="Edit comment"
-                    >
-                      Edit
-                    </button>
-                  )}
-                  {canDelete(c) && (
-                    <button
-                      onClick={() => handleDelete(c.id)}
-                      className="btn btn-ghost"
-                      style={{ padding: "4px 8px", color: "salmon", borderColor: "#5a2a2a" }}
-                      title="Delete comment"
-                    >
-                      Delete
-                    </button>
-                  )}
-                </div>
-              </div>
+                    </div>
+                    <div className="comment-actions">
+                      {canEdit(c) && (
+                        <button onClick={() => startEdit(c)} className="icon-btn sm" aria-label="Edit comment" title="Edit">
+                          <Pencil size={15} />
+                        </button>
+                      )}
+                      {canDelete(c) && (
+                        <button onClick={() => handleDelete(c.id)} className="icon-btn sm danger" aria-label="Delete comment" title="Delete">
+                          <Trash2 size={15} />
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
+
+      <form
+        className="comment-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <input
+          className="input"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Write a comment"
+          aria-label="Write a comment"
+        />
+        <button type="submit" className="icon-btn" disabled={!text.trim()} aria-label="Post comment">
+          <SendHorizontal size={19} />
+        </button>
+      </form>
     </div>
   );
 }

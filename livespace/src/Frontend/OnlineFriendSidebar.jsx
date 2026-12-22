@@ -206,37 +206,41 @@ export default function OnlineFriendSidebar() {
   if (!uid) return null;
 
   return (
-    <aside className="ofs-panel">{/* unchanged wrapper class */}
-      <div className="ofs-header">Contacts · {onlineCount} online</div>
+    <aside className="contacts" aria-label="Contacts">
+      <div className="contacts-head">
+        <h2>Contacts</h2>
+        <span>{onlineCount} online</span>
+      </div>
 
-      {loading && <div className="ofs-empty">Loading…</div>}
+      {loading &&
+        [0, 1, 2, 3].map((i) => (
+          <div key={i} className="contacts-skel">
+            <div className="skel avatar" />
+            <div className="skel" />
+          </div>
+        ))}
 
       {!loading && rows.length === 0 && (
-        <div className="ofs-empty">No friends yet.</div>
+        <p className="contacts-empty">
+          Nobody here yet. Search for people at the top and add them as friends.
+        </p>
       )}
 
       {!loading &&
         sorted.map((r) => (
           <button
             key={r.id}
-            className="ofs-row"
+            className={`contact ${r.online ? "is-online" : ""}`}
             onClick={() => openChat({ id: r.id, name: r.name, photo: r.photo })}
-            title={r.name}
+            title={`Chat with ${r.name}`}
           >
-            <img
-              className="ofs-avatar"
-              src={r.photo}
-              alt={r.name}
-              loading="lazy"
-            />
-            <div className="ofs-main">
-              <div className="ofs-name">{r.name}</div>
-              <div className="ofs-sub">{r.online ? "Online" : "Offline"}</div>
-            </div>
-            <span
-              className="ofs-dot"
-              style={{ background: r.online ? "#22c55e" : "#64748b" }}
-            />
+            <span className="contact-pic">
+              <img className="avatar" src={r.photo} alt="" loading="lazy" />
+            </span>
+            <span className="contact-main">
+              <span className="contact-name">{r.name}</span>
+              <span className="contact-sub">{r.online ? "Online" : "Offline"}</span>
+            </span>
           </button>
         ))}
     </aside>

@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged, verifyBeforeUpdateEmail, reauthenticateWithCredential, EmailAuthProvider, reauthenticateWithPopup, GoogleAuthProvider } from "firebase/auth";
 import { auth, db, storage } from "./firebase";
-import "./Profile.css";
 
 import {
   doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc,
@@ -19,6 +18,9 @@ import Likefeature from "./Likefeature";
 import FriendButton from "./FriendButton";
 import Comments from "./Comments";
 import FriendList from "./FriendList";
+import { withContinueUrl } from "./authLinks";
+import { Huddle, Mark } from "./Brand";
+import { Camera, Image as ImageIcon, ImagePlus, MessageCircle, Pencil, Trash2, X } from "lucide-react";
 
 import "./Profile.css";
 
@@ -34,10 +36,6 @@ const DEFAULT_COVER =
 const FIREBASE_DEFAULT_IMAGE =
   "https://firebasestorage.googleapis.com/v0/b/livespacezone.appspot.com/o/profilePictures%2Fdefaultavatar.jpg?alt=media";
 
-function capitalize(word) {
-  if (!word) return "";
-  return word.charAt(0).toUpperCase() + word.slice(1);
-}
 function findFirstUrl(text = "") {
   const m = text.match(/https?:\/\/[^\s<>"')]+/i);
   return m ? m[0] : null;
@@ -198,7 +196,6 @@ const [editImageFile, setEditImageFile] = useState(null);
 const [editImagePreview, setEditImagePreview] = useState(""); // url or ""
 const [editBusy, setEditBusy] = useState(false);
   const [isFriends, setIsFriends] = useState(false);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const isOwnProfile = useMemo(
     () => auth.currentUser?.uid && viewingUserId && auth.currentUser.uid === viewingUserId,
@@ -664,10 +661,9 @@ const saveEditPost = async (post) => {
           const provider = new GoogleAuthProvider();
           await reauthenticateWithPopup(auth.currentUser, provider);
         }
-        await verifyBeforeUpdateEmail(auth.currentUser, newEmail, {
-          url: window.location.origin + "/email-updated",
-          handleCodeInApp: false,
-        });
+        await withContinueUrl("/email-updated", (settings) =>
+          verifyBeforeUpdateEmail(auth.currentUser, newEmail, settings)
+        );
         alert("We sent a verification link to your NEW email. Click it to confirm, then sign in again.");
         window.__LS_VERIFY_EMAIL_SENT__ = true;
       }
@@ -750,16 +746,34 @@ const saveEditPost = async (post) => {
     });
     setEditing(false);
   };
-if (!userData) {
-  return (
-    <div className="profile-shell">
-      <div className="card profile-info-card">
-        <div className="card-h">Profile unavailable</div>
-        <div className="card-b">This profile is no longer available.</div>
+
+  if (loading) {
+    return (
+      <div className="profile" aria-label="Loading profile">
+        <div className="skel profile-cover" />
+        <div className="profile-head">
+          <div className="skel profile-avatar" />
+          <div className="skel" style={{ width: 220, height: 30, marginBottom: 14 }} />
+        </div>
+        <div className="profile-grid">
+          <div className="skel" style={{ height: 380 }} />
+          <div className="skel" style={{ height: 280 }} />
+        </div>
       </div>
-    </div>
-  );
-}
+    );
+  }
+
+  if (!userData) {
+    return (
+      <div className="page">
+        <div className="card empty">
+          <Mark />
+          <h3>This profile isn't available</h3>
+          <p>The account may have been removed.</p>
+        </div>
+      </div>
+    );
+  }
 
   // open header photo in PhotoModal
   const openHeaderPhoto = async (type, url) => {
@@ -790,381 +804,288 @@ if (!userData) {
     }
   };
 
-  if (loading) return <div className="profile-shell">Loading...</div>;
-
   const totalLikes = posts.reduce((acc, post) => acc + (post.likes?.length || 0), 0);
 
-  return (
-    <div className="profile-shell">
-      {/* Navbar removed — it’s global now */}
+  const pickEditImage = (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setEditImageFile(f);
+    setEditImagePreview(URL.createObjectURL(f));
+  };
+  const hasCover = coverPhoto && coverPhoto !== DEFAULT_COVER;
 
+  return (
+    <div className="profile">
       {/* Cover */}
       <div className="profile-cover">
-        <img
-          src={coverPhoto}
-          alt="Cover"
-          onClick={() => openHeaderPhoto("cover", coverPhoto)}
-          title="Open cover photo"
-        />
-        {isOwnProfile && (
-          <input
-            type="file"
-            id="coverInput"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => e.target.files?.[0] && handleUploadCover(e.target.files[0])}
+        {hasCover ? (
+          <img
+            src={coverPhoto}
+            alt="Cover"
+            onClick={() => openHeaderPhoto("cover", coverPhoto)}
+            title="Open cover photo"
           />
+        ) : (
+          <Huddle align="xMidYMin" />
+        )}
+        {isOwnProfile && (
+          <label className="btn btn-sm profile-cover-btn">
+            <ImageIcon size={16} aria-hidden="true" /> Change cover
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(e) => e.target.files?.[0] && handleUploadCover(e.target.files[0])}
+            />
+          </label>
         )}
       </div>
 
       {/* Name + actions */}
-      <div className="profile-header">
-        <div className="profile-id">
-          <div className="profile-avatar">
-            {isOwnProfile && (
+      <div className="profile-head">
+        <div className="profile-avatar">
+          <img
+            src={userData?.photo}
+            alt="Profile"
+            onClick={() => openHeaderPhoto("profile", userData?.photo)}
+            title="Open profile photo"
+          />
+          {isOwnProfile && (
+            <label className="profile-avatar-btn" title="Change profile picture">
+              <Camera size={18} aria-hidden="true" />
+              <span className="sr-only">Change profile picture</span>
               <input
                 type="file"
-                id="profileInput"
                 accept="image/*"
-                className="hidden"
+                className="sr-only"
                 onChange={(e) => e.target.files?.[0] && handleUploadProfile(e.target.files[0])}
               />
-            )}
-            <img
-              src={userData?.photo}
-              alt="Profile"
-              onClick={() => openHeaderPhoto("profile", userData?.photo)}
-              title="Open profile photo"
+            </label>
+          )}
+        </div>
+
+        <div className="profile-id">
+          <h1>{`${userData?.firstName || ""} ${userData?.lastName || ""}`.trim() || "Livespace member"}</h1>
+          <p>
+            <span><strong>{friendCount}</strong> {friendCount === 1 ? "friend" : "friends"}</span>
+            <span><strong>{photosCount}</strong> {photosCount === 1 ? "photo" : "photos"}</span>
+            <span><strong>{totalLikes}</strong> {totalLikes === 1 ? "hype" : "hypes"}</span>
+          </p>
+        </div>
+
+        {!isOwnProfile && auth.currentUser?.uid && viewingUserId && (
+          <div className="btn-row profile-actions">
+            <FriendButton
+              viewerId={auth.currentUser.uid}
+              profileUserId={viewingUserId}
+              onChanged={() => refreshFriendCount(viewingUserId)}
             />
+            <button onClick={() => navigate(`/messages/${viewingUserId}`)} className="btn">
+              <MessageCircle size={18} aria-hidden="true" /> Message
+            </button>
           </div>
-
-          <h2 className="profile-name">
-            {userData?.firstName} {userData?.lastName}
-          </h2>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          {!isOwnProfile && auth.currentUser?.uid && viewingUserId && (
-            <>
-              <FriendButton
-                viewerId={auth.currentUser.uid}
-                profileUserId={viewingUserId}
-                onChanged={() => refreshFriendCount(viewingUserId)}
-              />
-              <button
-                onClick={() => navigate(`/messages/${viewingUserId}`)}
-                className="btn btn-ghost"
-                title="Send message"
-              >
-                Message
-              </button>
-            </>
-          )}
-
-          {isOwnProfile && (
-            <div className="kebab-wrap">
-              <button
-                onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="btn btn-primary"
-              >
-                Update Info
-              </button>
-              {dropdownOpen && (
-                <div className="kebab-menu">
-                  <div
-                    onClick={() => {
-                      document.getElementById("profileInput").click();
-                      setDropdownOpen(false);
-                    }}
-                    className="kebab-item"
-                  >
-                    Change Profile Picture
-                  </div>
-                  <div
-                    onClick={() => {
-                      document.getElementById("coverInput").click();
-                      setDropdownOpen(false);
-                    }}
-                    className="kebab-item"
-                  >
-                    Change Cover Photo
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
-      {/* Stats strip */}
-      <div className="stats-strip">
-        <div className="stats-cell">
-          <div className="num">{friendCount}</div>
-          <div className="lbl">Friends</div>
-        </div>
-        <div className="divider" />
-        <div className="stats-cell">
-          <div className="num">{photosCount}</div>
-          <div className="lbl">Photos</div>
-        </div>
-        <div className="divider" />
-        <div className="stats-cell">
-          <div className="num">{totalLikes}</div>
-          <div className="lbl">Hypes</div>
-        </div>
-      </div>
+      <div className="profile-grid">
+        {/* About, friends, photos */}
+        <div className="profile-side">
+          <ProfileInfo
+            userData={userData}
+            editing={editing}
+            profileForm={profileForm}
+            setProfileForm={setProfileForm}
+            setEditing={(v) => {
+              if (auth.currentUser?.uid === viewingUserId) setEditing(v);
+            }}
+            handleSaveProfile={handleSaveProfile}
+            handleCancelEdit={handleCancelEdit}
+            canEdit={auth.currentUser?.uid === viewingUserId}
+          />
 
-      {/* Three columns */}
-      <div className="page-grid">
-        {/* LEFT: Profile Info + Create Post */}
-        <div className="col-left">
-          <div className="card">
-            <div className="card-h">Profile Info</div>
-            <div className="card-b">
-              <ProfileInfo
-                userData={userData}
-                editing={editing}
-                profileForm={profileForm}
-                setProfileForm={setProfileForm}
-                setEditing={(v) => {
-                  if (auth.currentUser?.uid === viewingUserId) setEditing(v);
-                }}
-                handleSaveProfile={handleSaveProfile}
-                handleCancelEdit={handleCancelEdit}
-                profileUserId={viewingUserId}
-                canEdit={auth.currentUser?.uid === viewingUserId}
-              />
-            </div>
-          </div>
-
-          {isOwnProfile && (
-            <div className="card mt-16">
-              <div className="card-h">Create Post</div>
-              <div className="card-b post-create">
-                <textarea
-                  value={postText}
-                  onChange={(e) => setPostText(e.target.value)}
-                  placeholder="What's on your mind?"
-                  rows="3"
-                />
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    if (e.target.files && e.target.files[0]) setPostImage(e.target.files[0]);
-                  }}
-                />
-                <button onClick={handleCreatePost} className="btn btn-primary mt-12">
-                  Post
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* MIDDLE: Friends + Photos */}
-        <div className="col-middle">
-          <div className="card">
+          <section className="card">
             <div className="card-h">Friends</div>
             <div className="card-b">
-              <FriendList userId={viewingUserId} pageSize={5} />
+              <FriendList userId={viewingUserId} pageSize={6} />
             </div>
-          </div>
+          </section>
 
-          <div className="card mt-16">
+          <section className="card">
             <div className="card-h">Photos</div>
             <div className="card-b">
               {recentPhotos.length === 0 ? (
                 <div className="muted">No photos yet.</div>
               ) : (
-                <div className="photos-grid">
+                <div className="profile-photos">
                   {recentPhotos.map((p) => (
                     <button
                       key={p.id}
                       onClick={() => setActivePhoto(p)}
-                      className="photos-grid-btn"
-                      title="Open photo"
+                      className="gallery-item"
+                      aria-label="Open photo"
                     >
-                      <img src={p.url} alt="photo" />
+                      <img src={p.url} alt="" loading="lazy" />
                     </button>
                   ))}
                 </div>
               )}
             </div>
-          </div>
+          </section>
         </div>
 
-        {/* RIGHT: Posts */}
-        <div className="col-right">
-          <div className="card">
-            <div className="card-h">{isOwnProfile ? "Your Post" : "Posts"}</div>
-            <div className="card-b">
-              {posts.length === 0 && <p className="muted">No posts yet.</p>}
-
-              {posts.map((post) => {
-  const isEditing = editingPostId === post.id;
-
-  if (isEditing) {
-    return (
-      <div key={post.id} className="post">
-        {/* EDIT MODE */}
-        <textarea
-          value={editText}
-          onChange={(e) => setEditText(e.target.value)}
-          rows={4}
-          style={{ width: "100%", padding: 10 }}
-          placeholder="Edit your post…"
-        />
-
-        {editImagePreview ? (
-          <div style={{ marginTop: 8 }}>
-            <img
-              src={editImagePreview}
-              alt="preview"
-              className="post-img"
-              style={{ maxHeight: 360, objectFit: "cover" }}
-            />
-            <div style={{ marginTop: 8, display: "flex", gap: 8 }}>
-              <label className="btn btn-ghost" style={{ cursor: "pointer" }}>
-                Replace image
-                <input
-                  type="file"
-                  accept="image/*"
-                  style={{ display: "none" }}
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) {
-                      setEditImageFile(f);
-                      setEditImagePreview(URL.createObjectURL(f));
-                    }
-                  }}
+        {/* Posts */}
+        <div className="profile-posts">
+          {isOwnProfile && (
+            <section className="card compose" aria-label="New post">
+              <img className="avatar" src={userData?.photo} alt="" />
+              <div className="compose-main">
+                <textarea
+                  value={postText}
+                  onChange={(e) => setPostText(e.target.value)}
+                  placeholder="What's on your mind?"
+                  aria-label="What's on your mind?"
+                  rows={2}
                 />
-              </label>
-              <button
-                className="btn btn-ghost"
-                onClick={() => {
-                  setEditImageFile(null);
-                  setEditImagePreview(""); // remove image
-                }}
-              >
-                Remove image
-              </button>
+                {postImage && (
+                  <div className="compose-file">
+                    <ImageIcon size={17} aria-hidden="true" />
+                    <span>{postImage.name}</span>
+                    <button className="icon-btn sm" onClick={() => setPostImage(null)} aria-label="Remove photo">
+                      <X size={16} />
+                    </button>
+                  </div>
+                )}
+                <div className="compose-row">
+                  <label className="btn">
+                    <ImagePlus size={18} aria-hidden="true" /> Photo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={(e) => {
+                        if (e.target.files && e.target.files[0]) setPostImage(e.target.files[0]);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <button
+                    onClick={handleCreatePost}
+                    className="btn btn-primary"
+                    disabled={!postText.trim() && !postImage}
+                  >
+                    Post
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {posts.length === 0 && (
+            <div className="card empty">
+              <Mark />
+              <h3>No posts yet</h3>
+              <p>{isOwnProfile ? "Your posts will show up here." : "Nothing shared so far."}</p>
             </div>
-          </div>
-        ) : (
-          <div style={{ marginTop: 8 }}>
-            <label className="btn btn-ghost" style={{ cursor: "pointer" }}>
-              Add image
-              <input
-                type="file"
-                accept="image/*"
-                style={{ display: "none" }}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) {
-                    setEditImageFile(f);
-                    setEditImagePreview(URL.createObjectURL(f));
-                  }
-                }}
-              />
-            </label>
-          </div>
-        )}
+          )}
 
-        <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-          <button
-            className="btn btn-primary"
-            onClick={() => saveEditPost(post)}
-            disabled={editBusy}
-          >
-            {editBusy ? "Saving…" : "Save"}
-          </button>
-          <button className="btn btn-ghost" onClick={cancelEditPost} disabled={editBusy}>
-            Cancel
-          </button>
-        </div>
-      </div>
-    );
-  }
+          {posts.map((post) => (
+            <article key={post.id} className="card post">
+              <header className="post-head">
+                <div className="post-who">
+                  <img className="avatar" src={userData?.photo} alt="" />
+                  <span>
+                    <span className="post-author">{userData?.firstName} {userData?.lastName}</span>
+                    <time className="post-date">
+                      {post.createdAt?.toDate
+                        ? post.createdAt.toDate().toLocaleString([], { dateStyle: "medium", timeStyle: "short" })
+                        : ""}
+                    </time>
+                  </span>
+                </div>
+                {post.userId === auth.currentUser?.uid && (
+                  <div className="post-tools">
+                    <button className="icon-btn sm" onClick={() => startEditPost(post)} aria-label="Edit post" title="Edit">
+                      <Pencil size={17} />
+                    </button>
+                    <button className="icon-btn sm danger" onClick={() => handleDeletePost(post.id)} aria-label="Delete post" title="Delete">
+                      <Trash2 size={17} />
+                    </button>
+                  </div>
+                )}
+              </header>
 
-  // VIEW MODE
-  return (
-    <div key={post.id} className="post">
-      {post.text && <p>{renderTextWithLinks(post.text)}</p>}
+              {editingPostId === post.id ? (
+                <div className="post-edit">
+                  <textarea
+                    className="input"
+                    value={editText}
+                    onChange={(e) => setEditText(e.target.value)}
+                    rows={4}
+                    aria-label="Edit post"
+                  />
+                  {editImagePreview && <img src={editImagePreview} alt="" className="post-image" />}
+                  <div className="btn-row">
+                    <label className="btn">
+                      <ImagePlus size={18} aria-hidden="true" /> {editImagePreview ? "Replace photo" : "Add photo"}
+                      <input type="file" accept="image/*" className="sr-only" onChange={pickEditImage} />
+                    </label>
+                    {editImagePreview && (
+                      <button
+                        className="btn"
+                        onClick={() => {
+                          setEditImageFile(null);
+                          setEditImagePreview(""); // remove image
+                        }}
+                      >
+                        Remove photo
+                      </button>
+                    )}
+                    <span className="spacer" />
+                    <button className="btn" onClick={cancelEditPost} disabled={editBusy}>Cancel</button>
+                    <button className="btn btn-primary" onClick={() => saveEditPost(post)} disabled={editBusy}>
+                      {editBusy ? "Saving…" : "Save"}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {post.text && <p className="post-text">{renderTextWithLinks(post.text)}</p>}
+                  {post.image && <img src={post.image} alt="" className="post-image" loading="lazy" />}
 
-      {post.image && <img src={post.image} alt="Post" className="post-img" />}
+                  {post.youtubeMeta && !post.image && (
+                    <a
+                      className="post-video"
+                      href={post.youtubeMeta.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Open on YouTube"
+                    >
+                      <img src={post.youtubeMeta.thumbnail} alt="" loading="lazy" />
+                      <span>
+                        <small>youtube.com</small>
+                        <strong>{post.youtubeMeta.title}</strong>
+                      </span>
+                    </a>
+                  )}
 
-      {post.youtubeMeta && !post.image && (
-        <a
-          href={post.youtubeMeta.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Open on YouTube"
-          style={{
-            display: "block",
-            border: "1px solid var(--line)",
-            borderRadius: "12px",
-            overflow: "hidden",
-            marginTop: 8,
-            textDecoration: "none",
-            color: "inherit",
-          }}
-        >
-          <img
-            src={post.youtubeMeta.thumbnail}
-            alt="YouTube thumbnail"
-            style={{ width: "100%", maxHeight: 360, objectFit: "cover" }}
-            loading="lazy"
-          />
-          <div style={{ padding: 8, background: "var(--panel-2)" }}>
-            <small className="muted">YOUTUBE.COM</small>
-            <div style={{ fontWeight: 700, marginTop: 4 }}>
-              {post.youtubeMeta.title}
-            </div>
-          </div>
-        </a>
-      )}
-
-      <small className="post-meta">
-        Posted on {post.createdAt?.toDate ? post.createdAt.toDate().toLocaleString() : ""}
-      </small>
-
-      <div className="mt-12">
-        <Likefeature
-          postId={post.id}
-          postOwnerId={post.userId}
-          likes={post.likes || []}
-          currentUserId={auth.currentUser?.uid}
-          onChange={(newLikes) =>
-            setPosts((prev) =>
-              prev.map((p) => (p.id === post.id ? { ...p, likes: newLikes } : p))
-            )
-          }
-        />
-      </div>
-
-      <Comments post={post} currentUserId={auth.currentUser?.uid} />
-
-      {post.userId === auth.currentUser?.uid && (
-        <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-          <button className="btn btn-ghost" onClick={() => startEditPost(post)}>
-            Edit
-          </button>
-          <button
-            onClick={() => handleDeletePost(post.id)}
-            className="btn btn-ghost"
-            style={{ color: "salmon", borderColor: "#5a2a2a" }}
-          >
-            Delete
-          </button>
-        </div>
-      )}
-    </div>
-  );
-})}
-
-            </div>
-          </div>
+                  <div className="post-bar">
+                    <Likefeature
+                      postId={post.id}
+                      postOwnerId={post.userId}
+                      likes={post.likes || []}
+                      currentUserId={auth.currentUser?.uid}
+                      onChange={(newLikes) =>
+                        setPosts((prev) =>
+                          prev.map((p) => (p.id === post.id ? { ...p, likes: newLikes } : p))
+                        )
+                      }
+                    />
+                  </div>
+                  <Comments post={post} currentUserId={auth.currentUser?.uid} />
+                </>
+              )}
+            </article>
+          ))}
         </div>
       </div>
 

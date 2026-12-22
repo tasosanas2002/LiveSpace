@@ -17,9 +17,10 @@ import {
 } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
 import { auth, db } from "./firebase";
+import { Bomb, Search, Star, X } from "lucide-react";
+import { Mark } from "./Brand";
 import "./AppCenter.css";
 
-const FALLBACK_ICON = "https://i.imgur.com/0y8Ftya.png";
 const FALLBACK_COVER = "https://i.imgur.com/4N3t4Yw.jpeg";
 
 /**
@@ -37,10 +38,10 @@ const CHESS_APP = {
   __local: true,
   id: "__chess_local",
   title: "Chess",
-  description: "Play vs AI or challenge your Livespace friends. Tracks your wins.",
+  description: "Play the computer, or a friend on the same screen.",
   iconUrl: "https://images.chesscomfiles.com/chess-themes/pieces/alpha/150/wk.png",
   coverUrl:
-    "./photos/Chess.jpg",
+    "/photos/Chess.jpg",
   gameUrl: "/apps/chess", // internal route
   categories: ["board", "strategy", "multiplayer"],
   visibility: "public",
@@ -51,8 +52,6 @@ const MINESWEEPER_APP = {
   id: "__minesweeper_local",
   title: "Minesweeper",
   description: "Classic puzzle: clear the field without hitting a mine.",
-  iconUrl: "https://img.icons8.com/emoji/96/bomb-emoji.png",
-  coverUrl: "https://cdn2.steamgriddb.com/logo/a79c879d28c5c8a4707d52bbaa57607f.png",
   gameUrl: "/apps/minesweeper",
   categories: ["puzzle", "classic", "singleplayer"],
   visibility: "public",
@@ -283,24 +282,26 @@ export default function AppCenter() {
   }, [uid]);
 
   return (
-    <div className="appc-page">
-      <div className="appc-toolbar">
-        <div className="appc-search">
+    <div className="page appc">
+      <h1 className="page-title">Apps</h1>
+      <p className="page-sub">Games to play on your own or with friends.</p>
+
+      <div className="appc-bar">
+        <label className="appc-search">
+          <Search size={18} aria-hidden="true" />
           <input
-            placeholder="Search games…"
+            className="input"
+            placeholder="Search apps"
+            aria-label="Search apps"
             value={qText}
             onChange={(e) => setQText(e.target.value)}
           />
-        </div>
-
-        <div className="appc-sort">
-          <label>Sort:</label>
-          <select value={sort} onChange={(e) => setSort(e.target.value)}>
-            <option value="popular">Most played</option>
-            <option value="recent">Newest</option>
-            <option value="title">A–Z</option>
-          </select>
-        </div>
+        </label>
+        <select className="input" aria-label="Sort apps" value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option value="popular">Most played</option>
+          <option value="recent">Newest</option>
+          <option value="title">A to Z</option>
+        </select>
       </div>
 
       {allCategories.length > 0 && (
@@ -309,106 +310,86 @@ export default function AppCenter() {
             <button
               key={c}
               className={`appc-cat ${catActive(c) ? "on" : ""}`}
+              aria-pressed={catActive(c)}
               onClick={() => toggleCat(c)}
             >
               {c}
             </button>
           ))}
           {activeCats.length > 0 && (
-            <button
-              className="appc-cat clear"
-              onClick={() => setActiveCats([])}
-            >
-              Clear
-            </button>
+            <button className="link-btn" onClick={() => setActiveCats([])}>Clear filters</button>
           )}
         </div>
       )}
 
-      {loading && <div className="appc-empty">Loading…</div>}
       {!loading && filtered.length === 0 && (
-        <div className="appc-empty">No apps found.</div>
+        <div className="card empty">
+          <Mark />
+          <h3>No apps match</h3>
+          <p>Try another word or clear the filters.</p>
+        </div>
       )}
 
       <div className="appc-grid">
         {filtered.map((g) => {
           const fav = favIds.has(g.id);
-          const isInternal =
-            typeof g.gameUrl === "string" && g.gameUrl.startsWith("/");
+          const starting = launching && openGame?.id === g.id;
           return (
-            <div key={g.id} className="appc-card">
+            <article key={g.id} className="card appc-card">
               <div className="appc-cover">
-                <img src={g.coverUrl || FALLBACK_COVER} alt={g.title} />
+                {g.id === MINESWEEPER_APP.id ? (
+                  <div className="appc-mines" aria-hidden="true">
+                    <span>1</span><span /><span>2</span><span />
+                    <span>2</span><Bomb size={54} /><span>3</span><span>1</span>
+                  </div>
+                ) : (
+                  <img src={g.coverUrl || FALLBACK_COVER} alt="" />
+                )}
                 {/* Only show fav toggle when we have a stable id */}
                 {g.id && !g.__local && (
                   <button
-                    className={`appc-fav ${fav ? "on" : ""}`}
-                    title={fav ? "Remove from favorites" : "Add to favorites"}
+                    className={`icon-btn appc-fav ${fav ? "on" : ""}`}
+                    aria-label={fav ? "Remove from favorites" : "Add to favorites"}
+                    aria-pressed={fav}
                     onClick={() => toggleFavorite(g.id)}
                   >
-                    {fav ? "★" : "☆"}
+                    <Star size={19} fill={fav ? "currentColor" : "none"} />
                   </button>
                 )}
               </div>
 
               <div className="appc-body">
-                <div className="appc-row">
-                  <img
-                    className="appc-icon"
-                    src={g.iconUrl || FALLBACK_ICON}
-                    alt=""
-                  />
-                  <div className="appc-meta">
-                    <div className="appc-title">{g.title}</div>
-                    <div className="appc-sub">
-                      {(g.categories || []).slice(0, 3).join(" • ")}
-                    </div>
-                  </div>
-                </div>
-
-                {g.description && (
-                  <div className="appc-desc">{g.description}</div>
-                )}
-
-                <div className="appc-actions">
-                  <button
-                    className="btn btn-primary"
-                    onClick={() => launchGame(g)}
-                    disabled={launching && openGame?.id === g.id}
-                  >
-                    {isInternal
-                      ? "Open"
-                      : launching && openGame?.id === g.id
-                      ? "Launching…"
-                      : "Play"}
+                <h2>{g.title}</h2>
+                {g.description && <p>{g.description}</p>}
+                <div className="appc-foot">
+                  <span className="muted">{(g.categories || []).slice(0, 3).join(", ")}</span>
+                  <button className="btn btn-primary" onClick={() => launchGame(g)} disabled={starting}>
+                    {starting ? "Starting…" : "Play"}
                   </button>
                 </div>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>
 
       {/* Modal for web games only */}
       {openGame && !openGame.gameUrl?.startsWith("/") && (
-        <div className="appc-modal" role="dialog" aria-modal="true">
+        <div className="appc-modal" role="dialog" aria-modal="true" aria-label={openGame.title}>
           <div className="appc-modal-card">
-            <div className="appc-modal-head">
-              <div className="appc-modal-title">{openGame.title}</div>
-              <button className="appc-close" onClick={closeModal}>
-                ✕
+            <header>
+              <h2>{openGame.title}</h2>
+              <button className="icon-btn" onClick={closeModal} aria-label="Close">
+                <X size={21} />
               </button>
-            </div>
-            <div className="appc-modal-body">
-              <iframe
-                src={openGame.gameUrl}
-                title={openGame.title}
-                allow="autoplay; fullscreen"
-                loading="lazy"
-              />
-            </div>
+            </header>
+            <iframe
+              src={openGame.gameUrl}
+              title={openGame.title}
+              allow="autoplay; fullscreen"
+              loading="lazy"
+            />
           </div>
-          <div className="appc-modal-backdrop" onClick={closeModal} />
         </div>
       )}
     </div>

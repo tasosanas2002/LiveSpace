@@ -11,7 +11,8 @@ import {
   getDoc,
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
- import "./FriendRequests.css";
+import { Mark } from "./Brand";
+import "./FriendRequests.css";
 
 const FALLBACK = "https://i.imgur.com/qzsiOuh.png";
 
@@ -50,8 +51,8 @@ function useMiniUser(uid) {
 function IncomingRow({ req, busy, onAccept, onDecline }) {
   const mini = useMiniUser(req.fromId);
   return (
-    <li className="fr-row">
-      <img className="fr-avatar" src={mini?.photo || FALLBACK} alt="" />
+    <li className="card fr-row">
+      <img className="avatar fr-avatar" src={mini?.photo || FALLBACK} alt="" />
       <div className="fr-main">
         <div className="fr-name">{mini?.name || "Someone"}</div>
         <div className="fr-sub">{req.fromEmail || ""}</div>
@@ -60,7 +61,7 @@ function IncomingRow({ req, busy, onAccept, onDecline }) {
         <button className="btn btn-primary" onClick={() => onAccept(req)} disabled={busy}>
           Accept
         </button>
-        <button className="btn btn-ghost" onClick={() => onDecline(req)} disabled={busy}>
+        <button className="btn" onClick={() => onDecline(req)} disabled={busy}>
           Decline
         </button>
       </div>
@@ -71,14 +72,14 @@ function IncomingRow({ req, busy, onAccept, onDecline }) {
 function OutgoingRow({ req, busy, onCancel }) {
   const mini = useMiniUser(req.toId);
   return (
-    <li className="fr-row">
-      <img className="fr-avatar" src={mini?.photo || FALLBACK} alt="" />
+    <li className="card fr-row">
+      <img className="avatar fr-avatar" src={mini?.photo || FALLBACK} alt="" />
       <div className="fr-main">
         <div className="fr-name">{mini?.name || "Someone"}</div>
         <div className="fr-sub">{req.toEmail || ""}</div>
       </div>
       <div className="fr-actions">
-        <button className="btn btn-ghost" onClick={() => onCancel(req)} disabled={busy}>
+        <button className="btn" onClick={() => onCancel(req)} disabled={busy}>
           Cancel
         </button>
       </div>
@@ -154,14 +155,21 @@ export default function FriendRequests() {
   const empty = incoming.length === 0 && outgoing.length === 0;
 
   return (
-    <div className="fr-page">
-      <h2 className="fr-title">Friend Requests</h2>
+    <div className="page fr-page">
+      <h1 className="page-title">Friend requests</h1>
+      <p className="page-sub">People who want to connect, and requests you've sent.</p>
 
-      {empty && <div className="fr-empty">No pending requests.</div>}
+      {empty && (
+        <div className="card empty">
+          <Mark />
+          <h3>No requests waiting</h3>
+          <p>Use the search at the top to find someone you know and add them.</p>
+        </div>
+      )}
 
       {incoming.length > 0 && (
         <section className="fr-section">
-          <h3 className="fr-h3">Incoming</h3>
+          <h2 className="section-title">Waiting for you</h2>
           <ul className="fr-list">
             {incoming.map((r) => (
               <IncomingRow
@@ -178,7 +186,7 @@ export default function FriendRequests() {
 
       {outgoing.length > 0 && (
         <section className="fr-section">
-          <h3 className="fr-h3">Sent</h3>
+          <h2 className="section-title">Sent</h2>
           <ul className="fr-list">
             {outgoing.map((r) => (
               <OutgoingRow

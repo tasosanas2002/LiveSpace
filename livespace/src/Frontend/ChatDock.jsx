@@ -2,21 +2,13 @@
 import React from "react";
 import ChatBox from "./ChatBox";
 import { useChatDock } from "./ChatDockContext";
+import "./ChatDock.css";
 
 export default function ChatDock({ currentUserId }) {
   const { chats, closeChat } = useChatDock();
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        right: 12,
-        bottom: 12,
-        display: "fixed",
-        gap: 10,
-        zIndex: 1000,
-      }}
-    >
+    <div className="chat-dock">
       {chats.map((peer) => (
         <ChatBox
           key={peer.id}

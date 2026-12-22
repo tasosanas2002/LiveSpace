@@ -77,13 +77,8 @@ export default function FriendList({ userId, pageSize = 8 }) {
 
   if (loading && friends.length === 0) {
     return (
-      <div className="friends-grid">
-        {Array.from({ length: Math.min(8, pageSize) }).map((_, i) => (
-          <div className="friend-card skeleton" key={i}>
-            <div className="friend-img-skel" />
-            <div className="friend-name-skel" />
-          </div>
-        ))}
+      <div className="friends-grid" aria-label="Loading friends">
+        {[0, 1, 2].map((i) => <div className="skel friend-img" key={i} />)}
       </div>
     );
   }
@@ -95,14 +90,9 @@ export default function FriendList({ userId, pageSize = 8 }) {
   return (
     <div className="friends-grid">
       {friends.map((f) => (
-        <button
-          key={f.id}
-          className="friend-card"
-          onClick={() => nav(`/profile/${f.id}`)}
-          title={f.name}
-        >
-          <img className="friend-img" src={f.photo} alt={f.name} loading="lazy" />
-          <div className="friend-name">{f.name}</div>
+        <button key={f.id} className="friend-card" onClick={() => nav(`/profile/${f.id}`)} title={f.name}>
+          <img className="friend-img" src={f.photo} alt="" loading="lazy" />
+          <span>{f.name}</span>
         </button>
       ))}
     </div>

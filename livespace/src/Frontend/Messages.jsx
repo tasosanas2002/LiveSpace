@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   addDoc,
@@ -17,6 +17,10 @@ import {
   deleteDoc, // <-- ADDED
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
+import {
+  ArrowLeft, Mic, MicOff, Phone, SendHorizontal, Smile, Trash2, Video, VideoOff,
+} from "lucide-react";
+import { Mark } from "./Brand";
 import "./Messages.css";
 
 // OPTIONAL: only if you added the emoji keyboard files I gave you.
@@ -106,8 +110,9 @@ function CallControls({ localStreamRef }) {
           toggle("video");
           setCamOn((v) => !v);
         }}
-        className="btn btn--ghost"
+        className="btn"
       >
+        {camOn ? <VideoOff size={18} /> : <Video size={18} />}
         {camOn ? "Turn camera off" : "Turn camera on"}
       </button>
       <button
@@ -115,8 +120,9 @@ function CallControls({ localStreamRef }) {
           toggle("audio");
           setMicOn((v) => !v);
         }}
-        className="btn btn--ghost"
+        className="btn"
       >
+        {micOn ? <MicOff size={18} /> : <Mic size={18} />}
         {micOn ? "Mute" : "Unmute"}
       </button>
     </div>
@@ -365,7 +371,7 @@ function VideoCall({ me, peerId, onClose, incomingRef = null }) {
               ? "Call ended"
               : "Video Call"}
           </div>
-          <button onClick={() => endCall("ended")} className="btn btn--danger">Hang up</button>
+          <button onClick={() => endCall("ended")} className="btn btn-hangup">Hang up</button>
         </div>
 
         <div className="vc-body">
@@ -375,9 +381,8 @@ function VideoCall({ me, peerId, onClose, incomingRef = null }) {
           </div>
 
           <div className="vc-side">
-            <div className="vc-side__title">Controls</div>
             <CallControls localStreamRef={localStreamRef} />
-            {error && <div className="vc-error">⚠ {error}</div>}
+            {error && <div className="field-error" role="alert">{error}</div>}
           </div>
         </div>
       </div>
@@ -405,6 +410,7 @@ export default function Messages() {
   const inputRef = useRef(null);
 
   const [showEmoji, setShowEmoji] = useState(false);
+  const closeEmoji = useCallback(() => setShowEmoji(false), []);
 
   const [showCall, setShowCall] = useState(false);
   const [incomingCall, setIncomingCall] = useState(null);
@@ -744,12 +750,12 @@ export default function Messages() {
   }
 
   return (
-    <div className="msg-layout">
+    <div className={`msg-layout ${peerId ? "has-peer" : ""}`}>
       {/* LEFT: Conversations list */}
       <aside className="threads">
-        <div className="threads__title">Conversations</div>
+        <h1 className="threads__title">Messages</h1>
         {myThreads.length === 0 ? (
-          <div className="threads__empty">No conversations yet.</div>
+          <div className="threads__empty">No conversations yet. Open a friend's profile and choose Message to start one.</div>
         ) : (
           myThreads.map((t) => {
             const other = (t.userIds || []).find((u) => u !== me);
@@ -758,7 +764,7 @@ export default function Messages() {
 
             const timeLabel =
               typeof t?.lastAt?.toMillis === "function"
-                ? new Date(t.lastAt.toMillis()).toLocaleTimeString()
+                ? threadTime(new Date(t.lastAt.toMillis()))
                 : "";
 
             const active = other === peerId;
@@ -772,7 +778,7 @@ export default function Messages() {
                 <img
                   src={meta.photo || FALLBACK_IMAGE}
                   alt=""
-                  className="thread__avatar"
+                  className="avatar"
                 />
                 <div className="thread__meta">
                   <div className="thread__top">
@@ -791,56 +797,44 @@ export default function Messages() {
       </aside>
 
       {/* RIGHT: Chat area */}
-      <main className="chat">
-        {/* Header with peer info */}
-        <div className="chat__header">
-          <img
-            src={peer?.photo || FALLBACK_IMAGE}
-            alt=""
-            className="chat__avatar"
-          />
-          <div className="chat__titles">
-            <div className="chat__name">{peer?.name || "Select a conversation"}</div>
-            {peerId && <small className="chat__subtitle">Chat with {peer?.name || peerId}</small>}
+      <section className="chat">
+        {!peerId ? (
+          <div className="empty chat__none">
+            <Mark />
+            <h3>Pick a conversation</h3>
+            <p>Your chats are on the left. Choose one to keep talking.</p>
           </div>
-
-        {/* Call button */}
-          <div className="chat__actions">
-            {peerId && (
-              <button
-                type="button"
-                onClick={() => {
-                  setAnswerRef(null); // caller path
-                  setShowCall(true);
-                }}
-                title="Start video call"
-                className="btn btn--brand"
-              >
-                📹 Call
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Conversation start banner */}
-        <div className="chat__banner">
-          {startedOn ? (
-            <div className="banner__pill">
-              Conversation started on <strong>{startedOn}</strong>
-            </div>
-          ) : (
-            <div className="banner__pill">No messages yet</div>
-          )}
-        </div>
+        ) : (
+          <>
+        <header className="chat__header">
+          <button className="icon-btn chat__back" onClick={() => navigate("/messages")} aria-label="Back to conversations">
+            <ArrowLeft size={21} />
+          </button>
+          <button className="chat__who" onClick={() => navigate(`/profile/${peerId}`)}>
+            <img src={peer?.photo || FALLBACK_IMAGE} alt="" className="avatar" />
+            <span>{peer?.name || "…"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAnswerRef(null); // caller path
+              setShowCall(true);
+            }}
+            className="btn"
+          >
+            <Video size={18} aria-hidden="true" /> Call
+          </button>
+        </header>
 
         {/* Messages list */}
         <div className="chat__list" ref={listRef} role="log" aria-live="polite">
           {loading ? (
-            <div className="chat__empty">Loading…</div>
+            <div className="chat__empty">Loading messages…</div>
           ) : normalized.length === 0 ? (
-            <div className="chat__empty">No messages yet. Say hello 👋</div>
+            <div className="chat__empty">No messages yet. Say hello.</div>
           ) : (
             <>
+              {startedOn && <p className="chat__started">You started talking on {startedOn}</p>}
               {/* Earlier section */}
               {groupedEarlier.length > 0 && (
                 <>
@@ -880,56 +874,51 @@ export default function Messages() {
         </div>
 
         {/* Composer */}
-        {peerId ? (
-          <div className="composer">
-            <div className="composer__row">
-              <input
-                ref={inputRef}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder="Write a message…"
-                className="composer__input"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    send();
-                  }
-                }}
-              />
+        <div className="msg-composer">
+          <button
+            type="button"
+            className={`icon-btn ${showEmoji ? "is-open" : ""}`}
+            // keep the panel's outside-click handler from closing it just before this toggles
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={() => setShowEmoji((v) => !v)}
+            aria-label="Emoji"
+            aria-expanded={showEmoji}
+          >
+            <Smile size={22} />
+          </button>
+          <input
+            ref={inputRef}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Write a message"
+            aria-label="Message"
+            className="input"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                send();
+              }
+            }}
+          />
+          <button type="button" onClick={send} className="btn btn-primary" disabled={!text.trim()}>
+            <SendHorizontal size={18} aria-hidden="true" /> <span>Send</span>
+          </button>
 
-              {/* Emoji toggle */}
-              <button
-                type="button"
-                onClick={() => setShowEmoji((v) => !v)}
-                title="Emoji"
-                className="btn btn--ghost"
-              >
-                😊
-              </button>
-
-              <button type="button" onClick={send} className="btn btn--brand">
-                Send
-              </button>
-
-              {showEmoji && (
-                <div className="emoji-pop">
-                  <EmojiKeyboard
-                    onPick={(emoji) => {
-                      insertAtCursor(emoji);
-                      setShowEmoji(false);
-                    }}
-                    onClose={() => setShowEmoji(false)}
-                    anchor="bottom-right"
-                    maxPerRow={8}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="chat__hint">Pick a conversation from the left.</div>
+          {showEmoji && (
+            <EmojiKeyboard
+              onPick={(emoji) => {
+                insertAtCursor(emoji);
+                setShowEmoji(false);
+              }}
+              onClose={closeEmoji}
+              anchor="bottom-left"
+              maxPerRow={8}
+            />
+          )}
+        </div>
+          </>
         )}
-      </main>
+      </section>
 
       {/* Incoming call banner (global) */}
       {incomingCall && (
@@ -937,7 +926,7 @@ export default function Messages() {
           <img
             src={incomingCall.callerMeta?.photo || FALLBACK_IMAGE}
             alt=""
-            className="incoming__avatar"
+            className="avatar"
           />
           <div className="incoming__meta">
             <div className="incoming__name">
@@ -945,8 +934,8 @@ export default function Messages() {
             </div>
             <small className="incoming__sub">is calling you…</small>
           </div>
-          <button onClick={acceptIncoming} className="btn btn--brand">Accept</button>
-          <button onClick={declineIncoming} className="btn btn--danger">Decline</button>
+          <button onClick={acceptIncoming} className="btn btn-primary"><Phone size={17} aria-hidden="true" /> Accept</button>
+          <button onClick={declineIncoming} className="btn btn-hangup">Decline</button>
         </div>
       )}
 
@@ -970,7 +959,7 @@ export default function Messages() {
 
 function Divider({ label, tone = "muted" }) {
   return (
-    <div className={`divider divider--${tone}`}>
+    <div className={`msg-divider msg-divider--${tone}`}>
       <span>{label}</span>
     </div>
   );
@@ -1009,8 +998,12 @@ function renderClusters(items, me, userCache, onDelete) { // <-- ADDED params
   const senderMeta = userCache[m.senderId] || { photo: FALLBACK_IMAGE };
   return (
     <div key={m.id} className={`bubble-row ${cluster.mine ? "is-mine" : "is-theirs"}`}>
-      {/* Avatar always on the left of the bubble */}
-      <img src={senderMeta.photo || FALLBACK_IMAGE} alt="" className="bubble__avatar" />
+      {/* Their picture sits beside the last bubble of each run */}
+      {!cluster.mine && (
+        i === cluster.msgs.length - 1
+          ? <img src={senderMeta.photo || FALLBACK_IMAGE} alt="" className="bubble__avatar" />
+          : <span className="bubble__avatar" />
+      )}
 
       <Bubble
         text={m.text}
@@ -1066,7 +1059,7 @@ function Bubble({ text, isMine, isFirst, isLast, time, onDelete }) {
                   onDelete?.();
                 }}
               >
-                🗑 Delete
+                <Trash2 size={16} aria-hidden="true" /> Delete
               </button>
             </div>
           )}
@@ -1092,6 +1085,13 @@ function formatTime(d) {
     short: dt.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
     iso: dt.toISOString(),
   };
+}
+
+// Time for today's threads, a short date for older ones
+function threadTime(d) {
+  return sameDay(d, new Date())
+    ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
 function sameDay(a, b) {

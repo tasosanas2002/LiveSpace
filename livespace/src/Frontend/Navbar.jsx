@@ -18,7 +18,12 @@ import {
   updateDoc,
   where,
 } from "firebase/firestore";
-import "./navbar-dark.css";
+import {
+  Bell, LogOut, MessageCircle, Moon, Search, Sun, User, UserPlus,
+} from "lucide-react";
+import { Mark } from "./Brand";
+import { useTheme } from "./theme";
+import "./Navbar.css";
 
 /**
  * Props (all optional except currentUserId in logged-in views):
@@ -44,6 +49,8 @@ export default function Navbar({
   const navigate = useNavigate();
   const [me, setMe] = useState(null);
   const [showMenu, setShowMenu] = useState(false);
+  const [searchedTerm, setSearchedTerm] = useState(""); // last term actually looked up
+  const { theme, toggleTheme } = useTheme();
 
   // sound + “new unread” detection
   const audioRef = useRef(null);
@@ -329,14 +336,19 @@ export default function Navbar({
     return name || me.email || "";
   }, [me]);
 
+  const runSearch = async () => {
+    if (typeof handleSearch === "function") {
+      await handleSearch(); // parent-provided search
+    } else {
+      await runLocalSearch(); // local search (filters hidden accounts)
+    }
+    setSearchedTerm((effectiveSearchTerm || "").trim());
+    setOpenSearch(true);
+  };
+
   const onSearchKey = async (e) => {
     if (e.key === "Enter") {
-      if (typeof handleSearch === "function") {
-        await handleSearch();
-      } else {
-        await runLocalSearch();
-      }
-      setOpenSearch(true);
+      await runSearch();
     } else if (e.key === "Escape") {
       setOpenSearch(false);
     }
@@ -346,6 +358,29 @@ export default function Navbar({
     setOpenSearch(false);
     setOpenFriends(false);
     setOpenNotifs(false);
+    setShowMenu(false);
+  };
+
+  // Close menus on outside click or Escape
+  const navRef = useRef(null);
+  useEffect(() => {
+    const onDown = (e) => {
+      if (!navRef.current?.contains(e.target)) closeAllPopovers();
+    };
+    const onEsc = (e) => {
+      if (e.key === "Escape") closeAllPopovers();
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onEsc);
+    };
+  }, []);
+
+  const go = (path) => {
+    closeAllPopovers();
+    navigate(path);
   };
 
   const doLogout = async () => {
@@ -439,84 +474,65 @@ export default function Navbar({
     return true;
   });
 
+  const unreadNotifs = notifs.filter((n) => !n.read).length;
+  const typedTerm = (effectiveSearchTerm || "").trim();
+
   return (
     <header
-      className="nav-wrap"
-      onMouseLeave={() => {}}
+      ref={navRef}
+      className="nav"
       onClick={() => setCanPlaySound(true)}
       onKeyDown={() => setCanPlaySound(true)}
     >
-      {/* Brand */}
-      <div
-        className="brand"
-        onClick={() => {
-          closeAllPopovers();
-          navigate("/feed");
-        }}
-      >
-        <span className="brand-mark">Livespace</span>
-      </div>
+      <button className="nav-brand" onClick={() => go("/feed")} aria-label="Livespace, go to feed">
+        <Mark />
+        <span>Livespace</span>
+      </button>
 
-      {/* Search Center */}
-      <div className="search-area">
-        <div className="search-pill">
-          <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M15.5 14h-.79l-.28-.27a6.471 6.471 0 0 0 1.57-4.23C15.99 6.01 13.98 4 11.5 4S7 6.01 7 9.5 9.01 15 11.5 15c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l4.25 4.25a1 1 0 0 1-1.41 1.41L15.5 14zM9 9.5C9 7.57 10.57 6 12.5 6S16 7.57 16 9.5 14.43 13 12.5 13 9 11.43 9 9.5z"
-              fill="currentColor"
-            />
-          </svg>
-          <input
-            ref={inputRef}
-            value={effectiveSearchTerm}
-            onChange={(e) => {
-              effectiveSetSearchTerm(e.target.value);
-              if (!openSearch) setOpenSearch(true);
-              // optional: runLocalSearch with a debounce if you want live results
-            }}
-            onKeyDown={onSearchKey}
-            onFocus={() => setOpenSearch(true)}
-            placeholder="Search by name or email..."
-          />
+      <div className="nav-search" role="search">
+        <Search size={18} aria-hidden="true" />
+        <input
+          ref={inputRef}
+          value={effectiveSearchTerm}
+          onChange={(e) => {
+            effectiveSetSearchTerm(e.target.value);
+            setOpenSearch(true);
+          }}
+          onKeyDown={onSearchKey}
+          onFocus={() => {
+            closeAllPopovers();
+            setOpenSearch(true);
+          }}
+          placeholder="Find people"
+          aria-label="Find people by name or email"
+        />
+        {typedTerm && (
           <button
-            className="btn-search"
+            className="btn btn-sm btn-primary"
             onMouseDown={(e) => e.preventDefault()}
             onClick={async () => {
-              if (typeof handleSearch === "function") {
-                await handleSearch(); // parent-provided search
-              } else {
-                await runLocalSearch(); // local search (filters hidden accounts)
-              }
-              setOpenSearch(true);
+              await runSearch();
               inputRef.current?.focus();
             }}
           >
             Search
           </button>
-        </div>
+        )}
 
-        {openSearch && effectiveSearchTerm && (
-          <div className="results" onMouseDown={(e) => e.preventDefault()}>
-            {combinedResults.length === 0 ? (
-              <div className="result empty">No results</div>
+        {openSearch && typedTerm && (
+          <div className="pop pop-search" onMouseDown={(e) => e.preventDefault()}>
+            {searchedTerm !== typedTerm ? (
+              <div className="pop-empty">Press Enter to search for “{typedTerm}”.</div>
+            ) : combinedResults.length === 0 ? (
+              <div className="pop-empty">Nobody found for “{typedTerm}”. Try a first name or an email.</div>
             ) : (
               combinedResults.map((u) => (
-                <button
-                  key={u.id}
-                  className="result"
-                  onClick={() => gotoProfile(u.id)}
-                  title={`${u.firstName || ""} ${u.lastName || ""}`}
-                >
-                  <img
-                    src={u.photo || "https://i.imgur.com/qzsiOuh.png"}
-                    alt=""
-                  />
-                  <div className="r-meta">
-                    <div className="r-name">
-                      {(u.firstName || "") + " " + (u.lastName || "")}
-                    </div>
-                    <div className="r-sub">{u.email}</div>
-                  </div>
+                <button key={u.id} className="pop-row" onClick={() => gotoProfile(u.id)}>
+                  <img className="avatar" src={u.photo || FALLBACK_IMAGE} alt="" />
+                  <span className="pop-main">
+                    <span className="pop-name">{buildName(u)}</span>
+                    <span className="pop-sub">{u.email}</span>
+                  </span>
                 </button>
               ))
             )}
@@ -524,225 +540,149 @@ export default function Navbar({
         )}
       </div>
 
-      {/* Right side */}
-      <button
-  className="icon-btn"
-  title="Feed"
-  onClick={() => {
-    closeAllPopovers();
-    navigate("/feed");
-  }}
->
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path
-      d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"
-      fill="currentColor"
-    />
-  </svg>
-</button>
-
-      <div className="right">
-        <button
-          className="icon-btn"
-          title="Messages"
-          onClick={() => {
-            closeAllPopovers();
-            navigate("/messages");
-          }}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"
-              fill="currentColor"
-            />
-          </svg>
-          {unreadMsgCount > 0 && (
-            <span className="badge-dot" aria-label="new messages" />
-          )}
+      <div className="nav-right">
+        <button className="icon-btn nav-msg" title="Messages" aria-label="Messages" onClick={() => go("/messages")}>
+          <MessageCircle size={21} />
+          {unreadMsgCount > 0 && <span className="nav-badge">{unreadMsgCount}</span>}
         </button>
 
-        {/* Friends (pending requests dropdown) */}
-        <div className="icon-pop">
+        {/* Friend requests */}
+        <div className="pop-wrap">
           <button
             className={`icon-btn ${openFriends ? "is-open" : ""}`}
             title="Friend requests"
+            aria-label="Friend requests"
+            aria-expanded={openFriends}
             onClick={() => {
-              setOpenFriends((v) => !v);
-              setOpenNotifs(false);
-              setOpenSearch(false);
+              const next = !openFriends;
+              closeAllPopovers();
+              setOpenFriends(next);
             }}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.96 1.97 3.45V19a1 1 0 0 1-1 1h6a1 1 0 0 0 1-1v-.5c0-2.33-4.67-3.5-7-3.5z"
-                fill="currentColor"
-              />
-            </svg>
-            {pendingReqs.length > 0 && (
-              <span className="badge">{pendingReqs.length}</span>
-            )}
+            <UserPlus size={21} />
+            {pendingReqs.length > 0 && <span className="nav-badge">{pendingReqs.length}</span>}
           </button>
 
           {openFriends && (
-            <div className="popover">
-              <div className="popover-title">Friend Requests</div>
+            <div className="pop">
+              <div className="pop-title">Friend requests</div>
               {pendingReqs.length === 0 ? (
-                <div className="popover-empty">No pending requests.</div>
+                <div className="pop-empty">No requests waiting.</div>
               ) : (
                 pendingReqs.map((r) => (
-                  <div key={r.id} className="row">
-                    <div
-                      className="row-main"
-                      style={{ display: "flex", alignItems: "center", gap: "8px" }}
-                    >
-                      <img
-                        src={
-                          miniUsers[r.fromId]?.photo || "https://i.imgur.com/qzsiOuh.png"
-                        }
-                        alt={miniUsers[r.fromId]?.name || "User"}
-                        style={{
-                          width: 32,
-                          height: 32,
-                          borderRadius: "50%",
-                          objectFit: "cover",
-                        }}
-                      />
-                      <div>
-                        <div className="row-title">
-                          {miniUsers[r.fromId]?.name || "Someone"}
-                        </div>
-                        <div className="row-sub">{r.fromEmail || ""}</div>
+                  <div key={r.id} className="pop-row is-static">
+                    <img className="avatar" src={miniUsers[r.fromId]?.photo || FALLBACK_IMAGE} alt="" />
+                    <div className="pop-main">
+                      <div className="pop-name">{miniUsers[r.fromId]?.name || "Someone"}</div>
+                      {r.fromEmail && <div className="pop-sub">{r.fromEmail}</div>}
+                      <div className="pop-actions">
+                        <button
+                          className="btn btn-sm btn-primary"
+                          onClick={() => acceptFriend(r)}
+                          disabled={acceptingId === r.id}
+                        >
+                          Accept
+                        </button>
+                        <button className="btn btn-sm" onClick={() => declineFriend(r.id)}>
+                          Decline
+                        </button>
                       </div>
-                    </div>
-                    <div className="row-actions">
-                      <button
-                        className="mini-btn approve"
-                        onClick={() => acceptFriend(r)}
-                        disabled={acceptingId === r.id}
-                      >
-                        Accept
-                      </button>
-                      <button
-                        className="mini-btn"
-                        onClick={() => declineFriend(r.id)}
-                      >
-                        Decline
-                      </button>
                     </div>
                   </div>
                 ))
               )}
-              <div className="popover-foot">
-                <button
-                  className="mini-link"
-                  onClick={() => {
-                    navigate(`/profile/${currentUserId}`);
-                    setOpenFriends(false);
-                  }}
-                >
-                  Open inbox
-                </button>
-              </div>
+              <button className="pop-foot" onClick={() => go("/friendrequests")}>
+                See all requests
+              </button>
             </div>
           )}
         </div>
 
-        {/* Notifications dropdown */}
-        <div className="icon-pop">
+        {/* Notifications */}
+        <div className="pop-wrap">
           <button
             className={`icon-btn ${openNotifs ? "is-open" : ""}`}
             title="Notifications"
+            aria-label="Notifications"
+            aria-expanded={openNotifs}
             onClick={() => {
-              setOpenNotifs((v) => !v);
-              setOpenFriends(false);
-              setOpenSearch(false);
+              const next = !openNotifs;
+              closeAllPopovers();
+              setOpenNotifs(next);
             }}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5a6 6 0 1 0-12 0v5l-2 2v1h16v-1l-2-2z"
-                fill="currentColor"
-              />
-            </svg>
-            {notifs.filter((n) => !n.read).length > 0 && (
-              <span className="badge">
-                {notifs.filter((n) => !n.read).length}
-              </span>
-            )}
+            <Bell size={21} />
+            {unreadNotifs > 0 && <span className="nav-badge">{unreadNotifs}</span>}
           </button>
 
           {openNotifs && (
-            <div className="popover">
-              <div className="popover-title">Notifications</div>
+            <div className="pop">
+              <div className="pop-title">Notifications</div>
               {notifs.length === 0 ? (
-                <div className="popover-empty">Nothing new.</div>
+                <div className="pop-empty">You're all caught up.</div>
               ) : (
                 notifs.map((n) => (
                   <button
                     key={n.id}
-                    className={`row ${n.read ? "" : "unread"}`}
+                    className={`pop-row ${n.read ? "" : "is-unread"}`}
                     onClick={() => openNotification(n)}
                   >
-                    <div className="row-main">
-                      <div className="row-title">
+                    <img className="avatar" src={n.actorPhoto || FALLBACK_IMAGE} alt="" />
+                    <span className="pop-main">
+                      <span className="pop-text">
                         <strong>
-                          {(
-                            n.actorName ||
-                            `${n.actorFirstName || ""} ${n.actorLastName || ""}`.trim()
-                          ) || "Someone"}
+                          {n.actorName ||
+                            `${n.actorFirstName || ""} ${n.actorLastName || ""}`.trim() ||
+                            "Someone"}
                         </strong>{" "}
                         {n.type === "post"
-                          ? "posted"
+                          ? "shared a post"
                           : n.type === "like"
-                          ? "liked"
+                          ? "hyped your post"
                           : n.type === "comment"
-                          ? "commented"
+                          ? "commented on your post"
                           : n.type === "friend_request"
                           ? "sent you a friend request"
                           : n.type === "friend_accept"
                           ? "accepted your friend request"
-                          : "updated"}
-                      </div>
-                      {n.text && <div className="row-sub">{n.text}</div>}
-                    </div>
+                          : "has an update"}
+                      </span>
+                      {n.text && <span className="pop-sub">{n.text}</span>}
+                    </span>
                   </button>
                 ))
               )}
-              <div className="popover-foot">
-                <button className="mini-link" onClick={() => setOpenNotifs(false)}>
-                  Close
-                </button>
-              </div>
             </div>
           )}
         </div>
 
-        {/* Me */}
-        <div className="me-dropdown" onMouseLeave={() => setShowMenu(false)}>
-          <div
-            className="me"
-            onMouseEnter={() => setShowMenu(true)}
+        {/* Account menu */}
+        <div className="pop-wrap">
+          <button
+            className="nav-me"
+            aria-label="Account menu"
+            aria-expanded={showMenu}
             onClick={() => {
-              navigate(`/profile/${currentUserId}`);
+              const next = !showMenu;
+              closeAllPopovers();
+              setShowMenu(next);
             }}
           >
-            <div className="me-img">
-              <img src={me?.photo || "https://i.imgur.com/qzsiOuh.png"} alt="" />
-            </div>
-            <span className="me-name">{displayName || "Profile"}</span>
-          </div>
+            <img className="avatar sm" src={me?.photo || FALLBACK_IMAGE} alt="" />
+          </button>
 
           {showMenu && (
-            <div className="me-menu">
-              <button className="icon-btn logout-btn" onClick={doLogout}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M16 13v-2H7V8l-5 4 5 4v-3h9zm3-10H5c-1.1 0 0-2 .9-2-2v6h2V5h14v14H5v-6H3v6c0 1.1.9 2 2 
-                       2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"
-                    fill="currentColor"
-                  />
-                </svg>
-                Logout
+            <div className="pop pop-menu">
+              <div className="pop-title">{displayName || "Your account"}</div>
+              <button className="pop-item" onClick={() => go(`/profile/${currentUserId}`)}>
+                <User size={19} /> Your profile
+              </button>
+              <button className="pop-item" onClick={toggleTheme}>
+                {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
+                {theme === "dark" ? "Switch to light" : "Switch to dark"}
+              </button>
+              <button className="pop-item is-danger" onClick={doLogout}>
+                <LogOut size={19} /> Log out
               </button>
             </div>
           )}

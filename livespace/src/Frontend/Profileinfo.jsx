@@ -1,31 +1,8 @@
 // src/components/ProfileInfo.jsx
 import React from "react";
 import Select, { components } from "react-select";
+import { Globe, Lock } from "lucide-react";
 import { auth } from "./firebase";
-
-/* ---------- Theme ---------- */
-const UI = {
-  bg: "#071c29",
-  bgSoft: "#0b2536",
-  border: "#123547",
-  borderHover: "#2b6d8f",
-  text: "#e6f7f4",
-  textSubtle: "#a6c9c2",
-  accent: "#2cc9b6",
-  danger: "#ff9c9c",
-  radius: 14,
-  inputH: 40,
-  gap: 12,
-};
-
-// Dropdown-only config
-const MENU_W = {
-  size: 260,              // width in px
-  textcolor: "#2cc9b6",   // option text color
-  backgroundcolor: "#0f1c24", // menu background (add the #)
-};
-
-
 
 const COUNTRIES = [
   { name: "Afghanistan", iso2: "AF", dial: "93" },
@@ -275,6 +252,39 @@ const SingleValue = (props) => (
   </components.SingleValue>
 );
 
+/* react-select, matched to the shared .input style */
+const selectStyles = {
+  control: (base, state) => ({
+    ...base,
+    minHeight: 44,
+    borderWidth: 1.5,
+    borderRadius: "var(--r-s)",
+    borderColor: state.isFocused ? "var(--brand)" : "var(--line)",
+    background: "var(--surface)",
+    boxShadow: "none",
+    ":hover": { borderColor: "var(--brand)" },
+  }),
+  menuPortal: (base) => ({ ...base, zIndex: 3000 }),
+  menu: (base) => ({
+    ...base,
+    width: 280,
+    background: "var(--surface)",
+    border: "1px solid var(--line)",
+    borderRadius: "var(--r-s)",
+    boxShadow: "var(--shadow-pop)",
+    overflow: "hidden",
+  }),
+  option: (base, state) => ({
+    ...base,
+    color: "var(--ink)",
+    background: state.isSelected ? "var(--aqua-soft)" : state.isFocused ? "var(--surface-2)" : "transparent",
+    cursor: "pointer",
+  }),
+  singleValue: (base) => ({ ...base, color: "var(--ink)" }),
+  input: (base) => ({ ...base, color: "var(--ink)" }),
+  dropdownIndicator: (base) => ({ ...base, color: "var(--muted)" }),
+};
+
 /* ---------- Component ---------- */
 export default function ProfileInfo({
   userData,
@@ -316,378 +326,176 @@ export default function ProfileInfo({
     return null;
   };
 
-  /* UI helpers */
-  const inputBase = {
-    width: "100%",
-    height: UI.inputH,
-    padding: "0 12px",
-    borderRadius: UI.radius,
-    border: `1px solid ${UI.border}`,
-    background: UI.bgSoft,
-    color: UI.text,
-    outline: "none",
-  };
-  const Label = ({ children }) => (
-    <label style={{ color: UI.text, fontWeight: 700, fontSize: 13 }}>{children}</label>
-  );
-  const Pill = ({ field }) => {
+  const setField = (field, value) => setProfileForm({ ...profileForm, [field]: value });
+
+  const memberSince = userData?.memberSince?.toDate
+    ? userData.memberSince.toDate()
+    : userData?.memberSince || userData?.createdAt
+    ? new Date(userData.memberSince || userData.createdAt)
+    : null;
+
+  // Plain functions, not components: a component defined in here would remount
+  // on every keystroke and the input would lose focus.
+  const privacy = (field, label) => {
     const priv = getVisibility(field) === "private";
-    return editing ? (
+    const Icon = priv ? Lock : Globe;
+    if (!editing) return priv && canEdit ? <Icon size={14} aria-label="Only you can see this" /> : null;
+    return (
       <button
         type="button"
+        className={`privacy ${priv ? "is-private" : ""}`}
         onClick={() => togglePrivacy(field)}
-        style={{
-          marginLeft: 8,
-          height: 28,
-          padding: "0 10px",
-          borderRadius: 999,
-          border: `1px solid ${UI.border}`,
-          background: priv ? "rgba(255, 92, 92, 0.14)" : "rgba(44, 201, 182, 0.12)",
-          color: priv ? UI.danger : UI.accent,
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          cursor: "pointer",
-        }}
-        title={priv ? "Private (only you)" : "Public (everyone)"}
+        aria-label={`${label}: ${priv ? "private, only you" : "public, everyone"}. Change`}
       >
-        {priv ? "Private" : "Public"}
-        <span aria-hidden>{priv ? "🔒" : "🌐"}</span>
+        <Icon size={13} aria-hidden="true" /> {priv ? "Private" : "Public"}
       </button>
-    ) : (
-      <span
-        style={{
-          marginLeft: 8,
-          height: 24,
-          padding: "0 10px",
-          borderRadius: 999,
-          border: `1px solid ${UI.border}`,
-          background: priv ? "rgba(255, 92, 92, 0.14)" : "rgba(44, 201, 182, 0.12)",
-          color: priv ? UI.danger : UI.accent,
-          fontSize: 12,
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-        }}
-      >
-        {priv ? "Private" : "Public"} <span aria-hidden>{priv ? "🔒" : "🌐"}</span>
-      </span>
     );
   };
 
-  const FieldRow = ({
-    label,
-    field,
-    type = "text",
-    isSelect = false,
-    selectOptions = [],
-    renderEdit,
-    renderView,
-    placeholder,
-  }) => {
-    const value = profileForm?.[field] !== undefined ? profileForm[field] : userData?.[field];
-
+  const row = (label, field, { input, view } = {}) => {
+    const value = userData?.[field];
     return (
-      <div style={{ marginBottom: UI.gap + 6 }}>
-        <div style={{ display: "flex", alignItems: "center", marginBottom: 6 }}>
-          <Label>{label}</Label>
-          <Pill field={field} />
+      <div className="info-row" key={field}>
+        <div className="info-label">
+          <label htmlFor={editing ? `pi-${field}` : undefined}>{label}</label>
+          {privacy(field, label)}
         </div>
-
-        {editing ? (
-          renderEdit ? (
-            renderEdit()
-          ) : isSelect ? (
-            <select
-              value={profileForm[field] || ""}
-              onChange={(e) => setProfileForm({ ...profileForm, [field]: e.target.value })}
-              style={inputBase}
-            >
-              {selectOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              type={type}
-              placeholder={placeholder}
-              value={profileForm[field] || ""}
-              onChange={(e) => setProfileForm({ ...profileForm, [field]: e.target.value })}
-              style={inputBase}
-            />
-          )
-        ) : isHiddenFromViewer(field) ? (
-          <div style={{ color: UI.textSubtle, fontStyle: "italic" }}>Private</div>
-        ) : renderView ? (
-          renderView()
-        ) : (
-          <div style={{ color: UI.accent }}>
-            {value || <small style={{ color: UI.textSubtle }}>Not provided</small>}
-          </div>
-        )}
+        {editing
+          ? input
+          : isHiddenFromViewer(field)
+          ? <span className="muted">Private</span>
+          : (view !== undefined ? view : value) || <span className="muted">Not added</span>}
       </div>
     );
   };
+
+  const textInput = (field, props = {}) => (
+    <input
+      id={`pi-${field}`}
+      className="input"
+      type="text"
+      value={profileForm[field] || ""}
+      onChange={(e) => setField(field, e.target.value)}
+      {...props}
+    />
+  );
 
   const countryOptions = COUNTRIES.map(countryToOption);
   const selectedOption =
     countryOptions.find((o) => o.value === phoneCountry) ||
     countryOptions.find((o) => o.value === "US");
 
+  const phone = formattedPhoneDisplay();
+  const emailChanged = editing && (profileForm.email || "") !== (auth.currentUser?.email || "");
+
   return (
-    <div style={{ display: "flex", marginTop: 64, padding: "0 20px", gap: 24 }}>
-      <div style={{ flex: 2 }}>
-        <div
-          style={{
-            padding: 4,
-            border: `1px solid ${UI.border}`,
-            borderRadius: 18,
-            background: `linear-gradient(160deg, ${UI.bg} 0%, #072131 100%)`,
-            boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
-            marginLeft: "-38px",
-            marginTop: "-63px",
-          }}
-        >
-          {/* Header */}
-          <div style={{ display: "flex", alignItems: "center", marginBottom: 14 }}>
-            <h2 style={{ margin: 0, fontSize: 22, color: UI.accent, letterSpacing: 0.2 }}>
-              Profile Card
-            </h2>
-            <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
-              {!editing ? (
-                canEdit && (
-                  <button
-                    onClick={() => setEditing(true)}
-                    style={{
-                      height: UI.inputH,
-                      padding: "0 14px",
-                      borderRadius: UI.radius,
-                      border: `1px solid ${UI.border}`,
-                      background: UI.bgSoft,
-                      color: UI.text,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Edit
-                  </button>
-                )
-              ) : (
-                <>
-                  <button
-                    onClick={handleSaveProfile}
-                    style={{
-                      height: UI.inputH,
-                      padding: "0 14px",
-                      borderRadius: UI.radius,
-                      border: `1px solid ${UI.border}`,
-                      background: UI.accent,
-                      color: "#06332b",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Save
-                  </button>
-                  <button
-                    onClick={handleCancelEdit}
-                    style={{
-                      height: UI.inputH,
-                      padding: "0 14px",
-                      borderRadius: UI.radius,
-                      border: `1px solid ${UI.border}`,
-                      background: UI.bgSoft,
-                      color: UI.text,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Cancel
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Grid */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: 18,
-              fontSize: 14,
-            }}
-          >
-            {/* Column 1 */}
-            <div>
-              <FieldRow
-                label="Phone"
-                field="phone"
-                renderEdit={() => (
-                  <div style={{ display: "grid", gridTemplateColumns: "1.3fr 2.7fr", gap: UI.gap }}>
-                    <Select
-  options={countryOptions}
-  value={selectedOption}
-  onChange={(opt) => setPhoneCountry(opt?.value || "US")}
-  components={{ Option, SingleValue, IndicatorSeparator: () => null }}
-
-  /* render menu outside the card so it isn't clipped */
-  menuPortalTarget={typeof document !== "undefined" ? document.body : null}
-  menuPosition="fixed"
-
-  styles={{
-    control: (base, state) => ({
-      ...base,
-      minHeight: UI.inputH,        // keep closed control size the same
-      height: UI.inputH,
-      borderRadius: UI.radius,
-      borderColor: state.isFocused ? UI.borderHover : UI.border,
-      background: UI.bgSoft,
-      boxShadow: "none",
-    }),
-    menuPortal: (base) => ({
-      ...base,
-      zIndex: 9999,
-    }),
-    /* 👉 ONLY the open dropdown panel width/color */
-    menu: (base) => ({
-      ...base,
-      zIndex: 9999,
-      width: MENU_W.size,
-      minWidth: MENU_W.size,
-      maxWidth: "min(95vw, 720px)",
-      background: MENU_W.backgroundcolor,
-      border: `1px solid ${UI.border}`,
-    }),
-    menuList: (base) => ({
-      ...base,
-      padding: 6,
-      background: MENU_W.backgroundcolor,
-      maxHeight: 320,              // scroll height inside the menu
-    }),
-    option: (base, state) => ({
-      ...base,
-      color: MENU_W.textcolor,     // country name color
-      background: state.isFocused ? "#123b56" : "transparent",
-      cursor: "pointer",
-      /* leave font/padding as-is to keep your look */
-    }),
-    singleValue: (base) => ({ ...base, color: UI.text }),
-    input: (base) => ({ ...base, color: UI.text }),
-    dropdownIndicator: (base) => ({ ...base, color: UI.textSubtle }),
-    valueContainer: (base) => ({ ...base, padding: "0 8px" }),
-  }}
-/>
-
-
-                    <input
-                      type="tel"
-                      value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value)}
-                      placeholder="Phone number"
-                      style={inputBase}
-                      inputMode="tel"
-                      autoComplete="tel-national"
-                    />
-                  </div>
-                )}
-                renderView={() =>
-                  isHiddenFromViewer("phone") ? (
-                    <div style={{ color: UI.textSubtle, fontStyle: "italic" }}>Private</div>
-                  ) : formattedPhoneDisplay() ? (
-                    <div style={{ color: UI.accent }}>
-                      {flagEmoji(userData?.phoneCountry || "US")} {formattedPhoneDisplay()}
-                    </div>
-                  ) : (
-                    <small style={{ color: UI.textSubtle }}>Not provided</small>
-                  )
-                }
-              />
-
-              <FieldRow
-                label="Sex"
-                field="sex"
-                isSelect
-                selectOptions={[
-                  { value: "Male", label: "Male" },
-                  { value: "Female", label: "Female" },
-                ]}
-              />
-
-              <FieldRow label="Birthday" field="birthday" type="date" />
-              <FieldRow label="Work" field="work" placeholder="Your role or company" />
-            </div>
-
-            {/* Column 2 */}
-            <div>
-              <FieldRow
-                label="City"
-                field="city"
-                placeholder="City"
-                renderView={() =>
-                  isHiddenFromViewer("city") ? (
-                    <div style={{ color: UI.textSubtle, fontStyle: "italic" }}>Private</div>
-                  ) : userData?.city ? (
-                    <a
-                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(userData.city)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ color: "#72c7ff", textDecoration: "none" }}
-                    >
-                      {userData.city}
-                    </a>
-                  ) : (
-                    <small style={{ color: UI.textSubtle }}>Not provided</small>
-                  )
-                }
-              />
-
-              <FieldRow
-                label="About Me"
-                field="about"
-                renderEdit={() => (
-                  <textarea
-                    value={profileForm.about || ""}
-                    onChange={(e) => setProfileForm({ ...profileForm, about: e.target.value })}
-                    rows={3}
-                    placeholder="Tell people a bit about you…"
-                    style={{ ...inputBase, height: 96, padding: 10, resize: "vertical" }}
-                  />
-                )}
-              />
-
-              <FieldRow label="Email" field="email" type="email" placeholder="you@example.com" />
-              {editing && (profileForm.email || "") !== (auth.currentUser?.email || "") && (
-                <div style={{ marginTop: 8 }}>
-                  <label style={{ color: "#a6c9c2", fontWeight: 700, fontSize: 13 }}>Current Password (required to change email)</label>
-                  <input
-                    type="password"
-                    placeholder="Enter your current password"
-                    value={profileForm._reauthPassword || ""}
-                    onChange={(e) => setProfileForm({ ...profileForm, _reauthPassword: e.target.value })}
-                    style={{ width: "100%", height: 40, padding: "0 12px", borderRadius: 14, border: "1px solid #123547", background: "#0b2536", color: "#e6f7f4", outline: "none", marginTop: 6 }}
-                    autoComplete="current-password"
-                  />
-                  <small style={{ color: "#a6c9c2" }}>
-                    If you signed in with Google/Apple, a provider popup may ask you to confirm.
-                  </small>
-                </div>
-              )}
-
-            </div>
-          </div>
-
-          {/* Footer */}
-          <div style={{ marginTop: 16, color: UI.accent, fontSize: 16 }}>
-            <strong>Member since:</strong>{" "}
-            {userData?.memberSince?.toDate
-              ? userData.memberSince.toDate().toLocaleDateString()
-              : userData?.memberSince
-              ? new Date(userData.memberSince).toLocaleDateString()
-              : "Unknown"}
-          </div>
-        </div>
+    <section className="card info">
+      <div className="card-h info-head">
+        About
+        {!editing && canEdit && (
+          <button className="btn btn-sm" onClick={() => setEditing(true)}>Edit</button>
+        )}
       </div>
-    </div>
+
+      <div className="card-b">
+        {row("About me", "about", {
+          input: (
+            <textarea
+              id="pi-about"
+              className="input"
+              rows={3}
+              value={profileForm.about || ""}
+              onChange={(e) => setField("about", e.target.value)}
+              placeholder="Tell people a bit about you"
+            />
+          ),
+        })}
+        {row("Work", "work", { input: textInput("work", { placeholder: "Your role or company" }) })}
+        {row("City", "city", {
+          input: textInput("city"),
+          view: userData?.city ? (
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(userData.city)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {userData.city}
+            </a>
+          ) : null,
+        })}
+        {row("Birthday", "birthday", { input: textInput("birthday", { type: "date" }) })}
+        {row("Sex", "sex", {
+          input: (
+            <select
+              id="pi-sex"
+              className="input"
+              value={profileForm.sex || ""}
+              onChange={(e) => setField("sex", e.target.value)}
+            >
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          ),
+        })}
+        {row("Phone", "phone", {
+          input: (
+            <div className="info-phone">
+              <Select
+                aria-label="Country code"
+                options={countryOptions}
+                value={selectedOption}
+                onChange={(opt) => setPhoneCountry(opt?.value || "US")}
+                components={{ Option, SingleValue, IndicatorSeparator: () => null }}
+                menuPortalTarget={typeof document !== "undefined" ? document.body : null}
+                menuPosition="fixed"
+                styles={selectStyles}
+              />
+              <input
+                id="pi-phone"
+                className="input"
+                type="tel"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                placeholder="Phone number"
+                autoComplete="tel-national"
+              />
+            </div>
+          ),
+          view: phone ? `${flagEmoji(userData?.phoneCountry || "")} ${phone}`.trim() : null,
+        })}
+        {row("Email", "email", {
+          input: textInput("email", { type: "email", placeholder: "you@example.com" }),
+        })}
+
+        {emailChanged && (
+          <label className="field info-row">
+            <span className="field-label">Current password</span>
+            <input
+              className="input"
+              type="password"
+              value={profileForm._reauthPassword || ""}
+              onChange={(e) => setField("_reauthPassword", e.target.value)}
+              autoComplete="current-password"
+            />
+            <span className="field-help">
+              Needed to change your email. If you signed in with Google, a popup asks you to confirm instead.
+            </span>
+          </label>
+        )}
+
+        {editing ? (
+          <div className="btn-row">
+            <button className="btn btn-primary" onClick={handleSaveProfile}>Save</button>
+            <button className="btn" onClick={handleCancelEdit}>Cancel</button>
+          </div>
+        ) : (
+          memberSince && !isNaN(memberSince) && (
+            <p className="info-since">
+              Member since {memberSince.toLocaleDateString([], { month: "long", year: "numeric" })}
+            </p>
+          )
+        )}
+      </div>
+    </section>
   );
 }

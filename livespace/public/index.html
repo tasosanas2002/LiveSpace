@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#000000" />
-    <meta name="description" content="Web site created using create-react-app" />
+    <meta name="theme-color" content="#0b3a3e" />
+    <meta name="description" content="Livespace is where you and your friends share posts and photos, chat, plan events and play games." />
 
     <!-- Favicon in multiple sizes (using your own favic.png in public/) -->
     <link rel="icon" type="image/png" sizes="36x36" href="%PUBLIC_URL%/favic.png" />
@@ -15,6 +15,17 @@
     <link rel="apple-touch-icon" sizes="192x192" href="%PUBLIC_URL%/favic.png" />
 
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+    <script>
+      // Pick the theme before first paint: saved choice, otherwise the device setting
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem("ls_theme"); } catch (e) {}
+        if (t !== "dark" && t !== "light") {
+          t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
     <title>Livespace</title>
   </head>
   <body>

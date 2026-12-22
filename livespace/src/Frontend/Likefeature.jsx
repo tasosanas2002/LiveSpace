@@ -1,6 +1,8 @@
 // Likefeature.jsx
 import React, { useMemo, useState } from "react";
+import { Flame } from "lucide-react";
 import { db } from "./firebase";
+import "./Feed.css";
 import {
   doc,
   updateDoc,
@@ -86,24 +88,17 @@ export default function Likefeature({
   };
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <button
-        onClick={toggleLike}
-        disabled={saving}
-        style={{
-          padding: "6px 10px",
-          borderRadius: 6,
-          border: "1px solid #ccc",
-          cursor: saving ? "not-allowed" : "pointer",
-          background: hasLiked ? "#00ff90" : "#f5f5f5",
-          color: hasLiked ? "#052023" : "#333",
-          fontWeight: 600,
-        }}
-        aria-pressed={hasLiked}
-      >
-        {hasLiked ? "Unhype" : "Hype"}
-      </button>
-      <span style={{ color: "#555", fontSize: 14 }}>{count}</span>
-    </div>
+    <button
+      type="button"
+      className={`hype ${hasLiked ? "is-on" : ""}`}
+      onClick={toggleLike}
+      disabled={saving}
+      aria-pressed={hasLiked}
+      title={hasLiked ? "Take back your hype" : "Hype this"}
+    >
+      <Flame size={18} fill={hasLiked ? "currentColor" : "none"} aria-hidden="true" />
+      {hasLiked ? "Hyped" : "Hype"}
+      {count > 0 && <span className="hype-count">{count}</span>}
+    </button>
   );
 }

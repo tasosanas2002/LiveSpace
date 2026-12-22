@@ -6,15 +6,10 @@ import {
 import { ref as storageRef, deleteObject } from "firebase/storage";
 import Likefeature from "./Likefeature";
 import Comments from "./Comments";
+import { X } from "lucide-react";
+import "./Photos.css";
 
-const backdrop = {
-  position: "fixed", inset: 0, background: "rgba(0,0,0,.6)", zIndex: 9999,
-  display: "flex", alignItems: "center", justifyContent: "center", padding: 16
-};
-const panel = {
-  width: "min(900px, 96vw)", maxHeight: "90vh", overflow: "auto",
-  background: "#fff", borderRadius: 12, boxShadow: "0 20px 60px rgba(0,0,0,.35)"
-};
+const LABEL = { post: "Post photo", profile: "Profile photo", cover: "Cover photo" };
 
 export default function PhotoModal({
   photo,         // { id, userId, url, type: 'post'|'profile'|'cover', postId? }
@@ -34,6 +29,12 @@ export default function PhotoModal({
     })();
     return () => { alive = false; };
   }, [photo?.postId]);
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   // Create a post thread for this photo if it doesn't have one yet
   const createThread = async () => {
@@ -94,74 +95,52 @@ export default function PhotoModal({
   };
 
   return (
-    <div style={backdrop} onClick={onClose}>
-      <div style={panel} onClick={(e) => e.stopPropagation()}>
-        {/* Header */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: 12, borderBottom: "1px solid #eee" }}>
-          <div>
-            <strong>{photo?.type?.toUpperCase()}</strong>
-            {post ? <span style={{ marginLeft: 8, color: "#666" }}>thread linked</span> : <span style={{ marginLeft: 8, color: "#666" }}>no thread</span>}
-          </div>
-          <div style={{ display: "flex", gap: 8 }}>
-            {isOwner && !post && (
-              <button onClick={createThread} style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #ccc", background: "#f7f7f7", cursor: "pointer" }}>
-                Create post thread
-              </button>
-            )}
-            {isOwner && (
-              <button onClick={deleteFromPhotos} style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #f33", background: "#ffecec", color: "#b00", cursor: "pointer" }}>
-                Remove from Photos
-              </button>
-            )}
-            <button onClick={onClose} style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #ccc", background: "#f7f7f7", cursor: "pointer" }}>
-              Close
-            </button>
-          </div>
+    <div className="lightbox" onClick={onClose}>
+      <div
+        className="lightbox-card"
+        role="dialog"
+        aria-modal="true"
+        aria-label={LABEL[photo?.type] || "Photo"}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="lightbox-img">
+          <img src={photo?.url} alt="" />
         </div>
 
-        {/* Image */}
-<div style={{ 
-  maxHeight: "70vh", 
-  display: "flex", 
-  alignItems: "center", 
-  justifyContent: "center", 
-  background: "#000" 
-}}>
-  <img 
-    src={photo?.url} 
-    alt="photo" 
-    style={{ 
-      maxWidth: "100%", 
-      maxHeight: "70vh", 
-      objectFit: "contain", 
-      display: "block" 
-    }} 
-  />
-</div>
+        <div className="lightbox-side">
+          <header>
+            <h2>{LABEL[photo?.type] || "Photo"}</h2>
+            <button className="icon-btn" onClick={onClose} aria-label="Close">
+              <X size={21} />
+            </button>
+          </header>
 
-
-        {/* Thread (likes + comments) */}
-        <div style={{ padding: 12 }}>
-          {!post && (
-            <div style={{ color: "#666" }}>
-              This photo isn’t linked to a post yet. {isOwner ? "Click “Create post thread” to enable likes & comments." : "Owner can create a thread to enable likes & comments."}
-            </div>
-          )}
-          {post && (
+          {post ? (
             <>
-              <div style={{ marginTop: 8 }}>
-                <Likefeature
-                  postId={post.id}
-                  postOwnerId={post.userId}
-                  likes={post.likes || []}
-                  currentUserId={currentUserId}
-                  onChange={(newLikes) => setPost((p) => ({ ...p, likes: newLikes }))}
-                />
-              </div>
-              <div style={{ marginTop: 12 }}>
-                <Comments post={post} currentUserId={currentUserId} />
-              </div>
+              <Likefeature
+                postId={post.id}
+                postOwnerId={post.userId}
+                likes={post.likes || []}
+                currentUserId={currentUserId}
+                onChange={(newLikes) => setPost((p) => ({ ...p, likes: newLikes }))}
+              />
+              <Comments post={post} currentUserId={currentUserId} />
             </>
+          ) : (
+            <p className="muted">
+              {isOwner
+                ? "Share this photo as a post so friends can hype and comment on it."
+                : "Hypes and comments aren't open for this photo."}
+            </p>
+          )}
+
+          {isOwner && (
+            <div className="lightbox-tools">
+              {!post && (
+                <button className="btn btn-primary" onClick={createThread}>Share as post</button>
+              )}
+              <button className="btn danger" onClick={deleteFromPhotos}>Delete photo</button>
+            </div>
           )}
         </div>
       </div>
