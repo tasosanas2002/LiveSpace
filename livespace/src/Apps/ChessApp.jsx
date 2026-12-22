@@ -1,9 +1,17 @@
 // src/Frontend/Apps/ChessApp.jsx
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { Chessboard } from "react-chessboard";
+import "./ChessApp.css";
 
 const DEFAULT_SIZE = 520;
+
+// Copy a game with its move history (building from FEN alone would lose it)
+function cloneGame(g) {
+  const next = new Chess();
+  next.loadPgn(g.pgn());
+  return next;
+}
 
 export default function ChessApp() {
   const [game, setGame] = useState(() => new Chess());
@@ -24,17 +32,14 @@ export default function ChessApp() {
     gameRef.current = game;
   }, [game]);
 
+  // Fit the board to its column
+  const boardRef = useRef(null);
   useEffect(() => {
-    const onResize = () => {
-      const max = Math.min(window.innerWidth - 40, 640);
-      setBoardWidth(Math.max(300, max));
-    };
-    onResize();
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    const el = boardRef.current;
+    const ro = new ResizeObserver(() => setBoardWidth(Math.floor(Math.min(el.clientWidth, 620))));
+    ro.observe(el);
+    return () => ro.disconnect();
   }, []);
-
-  const sideToMove = useMemo(() => (game.turn() === "w" ? "White" : "Black"), [game]);
 
   const refreshStatus = (g) => {
     if (g.isGameOver()) {
@@ -60,19 +65,26 @@ export default function ChessApp() {
 
   // Basic AI: random legal move
   const aiMove = () => {
+    setWaitingAi(false);
     const g = gameRef.current;
-    if (!g || g.isGameOver()) return;
-    const legal = g.moves({ verbose: true });
+    // The game may have been reset or switched to two players while waiting
+    if (!g || g.isGameOver() || g.turn() !== "b" || modeRef.current !== "ai") return;
+    const legal = g.moves();
     if (!legal.length) return;
 
-    const mv = legal[Math.floor(Math.random() * legal.length)];
-    setGame((prev) => {
-      const next = new Chess(prev.fen());
-      next.move({ from: mv.from, to: mv.to, promotion: mv.promotion || "q" });
-      return next;
-    });
-    setWaitingAi(false);
-    refreshStatus(gameRef.current);
+    const next = cloneGame(g);
+    next.move(legal[Math.floor(Math.random() * legal.length)]);
+    setGame(next);
+    refreshStatus(next);
+  };
+
+  const undo = () => {
+    const next = cloneGame(game);
+    next.undo();
+    // Against the computer, take back its reply too so it's your turn again
+    if (mode === "ai" && next.turn() === "b") next.undo();
+    setGame(next);
+    refreshStatus(next);
   };
 
   // Only set promotion when it’s actually a pawn reaching last rank
@@ -91,7 +103,7 @@ export default function ChessApp() {
     let moved = false;
     let after;
     try {
-      const test = new Chess(game.fen());
+      const test = cloneGame(game);
       const moveObj = {
         from: sourceSquare,
         to: targetSquare,
@@ -101,7 +113,7 @@ export default function ChessApp() {
       if (!res) return false; // illegal -> snap back
 
       moved = true;
-      after = test.fen();
+      after = test;
     } catch {
       return false; // illegal or malformed -> snap back
     }
@@ -109,9 +121,8 @@ export default function ChessApp() {
     if (!moved) return false;
 
     // Commit the valid move
-    setGame(new Chess(after));
-
-    const g = new Chess(after);
+    const g = after;
+    setGame(g);
     refreshStatus(g);
 
     // If vs AI and not over, make AI move shortly
@@ -128,97 +139,68 @@ export default function ChessApp() {
     setStatus("White to move");
   };
 
+  const moves = game.history();
+  const rounds = [];
+  for (let i = 0; i < moves.length; i += 2) rounds.push([moves[i], moves[i + 1]]);
+
   return (
-    <div style={{ padding: 16 }}>
-      <div style={{ display: "flex", gap: 16, alignItems: "center", marginBottom: 12 }}>
-        <h2 style={{ margin: 0 }}>LiveSpace Chess</h2>
+    <div className="page game">
+      <header className="game-head">
+        <h1 className="page-title">Chess</h1>
+        <select
+          className="input"
+          value={mode}
+          onChange={(e) => {
+            setMode(e.target.value);
+            setWaitingAi(false);
+          }}
+          aria-label="Opponent"
+        >
+          <option value="ai">Against the computer</option>
+          <option value="human">Two players, one screen</option>
+        </select>
+        <button className="btn btn-primary" onClick={resetGame}>New game</button>
+      </header>
 
-        <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
-          <select
-            value={mode}
-            onChange={(e) => {
-              setMode(e.target.value);
-              setWaitingAi(false);
-            }}
-            title="Game mode"
-          >
-            <option value="ai">Vs AI (random)</option>
-            <option value="human">Local 2-player</option>
-          </select>
-          <button className="btn btn-primary" onClick={resetGame}>New game</button>
-        </div>
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: 20 }}>
-        <div>
+      <div className="chess">
+        <div ref={boardRef} className="chess-board">
           <Chessboard
             id="livespace-chess"
             position={game.fen()}
             onPieceDrop={onDrop}
             boardWidth={boardWidth}
-            customBoardStyle={{
-              borderRadius: 12,
-              boxShadow: "0 8px 24px rgba(0,0,0,.35)",
-            }}
+            customBoardStyle={{ borderRadius: 18 }}
+            customLightSquareStyle={{ backgroundColor: "#dff3f1" }}
+            customDarkSquareStyle={{ backgroundColor: "#3c8f8c" }}
             animationDuration={200}
             arePiecesDraggable={!waitingAi && !game.isGameOver()}
           />
-          <div style={{ marginTop: 10, fontWeight: 600 }}>
-            {status} {waitingAi ? "• AI is thinking…" : ""}
-          </div>
         </div>
 
-        <div>
-          <div style={{
-            background: "var(--panel-2, #0f172a)",
-            border: "1px solid rgba(255,255,255,.08)",
-            borderRadius: 12,
-            padding: 12
-          }}>
-            <div style={{ fontWeight: 700, marginBottom: 8 }}>Moves (SAN)</div>
-            <div style={{
-              maxHeight: 360,
-              overflow: "auto",
-              lineHeight: 1.6,
-              fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
-            }}>
-              {game.history().join(" ")}
-            </div>
-          </div>
-
-          <div style={{
-            marginTop: 12,
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: 10
-          }}>
+        <aside className="card chess-side">
+          <p className="chess-status" role="status">
+            {waitingAi ? "The computer is thinking…" : status}
+          </p>
+          {rounds.length === 0 ? (
+            <p className="muted">Drag a white piece to make the first move.</p>
+          ) : (
+            <ol className="chess-moves">
+              {rounds.map(([w, b], i) => (
+                <li key={i}><span>{w}</span><span>{b || ""}</span></li>
+              ))}
+            </ol>
+          )}
+          <div className="btn-row">
+            <button className="btn btn-sm" onClick={undo} disabled={moves.length === 0 || waitingAi}>Undo</button>
             <button
-              className="btn btn-ghost"
-              onClick={() =>
-                setGame((prev) => {
-                  const next = new Chess(prev.fen());
-                  if (next.history().length > 0) next.undo();
-                  return next;
-                })
-              }
-              disabled={game.history().length === 0 || waitingAi}
+              className="btn btn-sm"
+              onClick={() => navigator.clipboard.writeText(game.pgn())}
+              disabled={moves.length === 0}
             >
-              Undo
-            </button>
-            <button
-              className="btn btn-ghost"
-              onClick={() => {
-                navigator.clipboard.writeText(game.pgn());
-              }}
-            >
-              Copy PGN
+              Copy moves
             </button>
           </div>
-
-          <div style={{ marginTop: 10, fontSize: 12, opacity: 0.8 }}>
-            Tip: In “Local 2-player” mode, sit side-by-side and take turns.
-          </div>
-        </div>
+        </aside>
       </div>
     </div>
   );

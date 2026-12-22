@@ -3,29 +3,17 @@ import { createUserWithEmailAndPassword, sendEmailVerification } from "firebase/
 import { auth, db } from "./firebase";
 import { setDoc, doc } from "firebase/firestore";
 import { toast } from "react-toastify";
-import "./Signup.css";
-import Nav from "./Nav";
-import { Newspaper, ShoppingBag , User } from "lucide-react";
+import AuthShell from "./AuthShell";
+import PasswordInput from "./PasswordInput";
 
-
-
-import { Eye, EyeOff } from "lucide-react"
 function Signup() {
   const [email, setEmail] = useState("");
   const [confirmEmail, setConfirmEmail] = useState("");       // NEW
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);     // NEW
   const [fname, setFname] = useState("");
   const [lname, setLname] = useState("");
   const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState({
-    fname: "",
-    lname: "",
-    email: "",
-    confirmEmail: "",  // NEW
-    password: "",
-    general: "",
-  });
+  const [errors, setErrors] = useState({}); // { email, confirmEmail, password, general }
 
   // Password rules: >=8, 1 uppercase, 1 number, 1 special char
   const passwordIssue = (pw) => {
@@ -64,10 +52,8 @@ function Signup() {
     const pwIssue = passwordIssue(password);
     if (pwIssue) issues.password = pwIssue;
 
-    if (Object.keys(issues).length) {
-      Object.values(issues).forEach((m) => toast.error(m));
-      return;
-    }
+    setErrors(issues);
+    if (Object.keys(issues).length) return;
 
     try {
       setLoading(true);
@@ -92,178 +78,107 @@ await setDoc(doc(db, "Users", user.uid), {
       }
       window.location.href = "/verify";
     } catch (e) {
-      toast.error(e?.message || "Sign up failed");
+      setErrors(mapFirebaseError(e?.code));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div>
-      <Nav />
+    <AuthShell>
+      <h2>Create your account</h2>
+      <p className="auth-lead">It's free. We'll email you a link to confirm it's you.</p>
 
-      <div className="signup-page">
-        <div className="motto-section">
-  <h1>What’s New in This Version <strong id="version"><br></br>ALPHA 3.5 </strong></h1>
-  <hr></hr>
-  <ul className="features-list">
-    <li>
-      <Newspaper size={28} className="icon" />
-      <span><strong>Activity Feed</strong> See what your contacts are sharing</span>
-    </li>
-    <li>
-      <ShoppingBag size={28} className="icon" />
-      <span><strong>Live Store in Beta!</strong> Play online with your friends or download plugins to your profile!</span>
-    </li>
-    <li>
-      <User size={28} className="icon" />
-      <span><strong>Friends Sidebar</strong> Improved Messaging systemand new Sidebar indicating who is online.</span>
-    </li>
-  </ul>
-</div>
+      <form onSubmit={handleRegister} noValidate>
+        {errors.general && (
+          <div className="field-error" role="alert">{errors.general}</div>
+        )}
 
-
-        <div className="signup-container">
-          <div className="signup-header">
-            <h1>New User?</h1>
-            <p>Get connected with your friend circle online for free!</p>
-          </div>
-
-          <form className="signup-form" onSubmit={handleRegister} noValidate>
-            {/* General error (screen-reader friendly) */}
-            {errors.general && (
-              <div className="form-error" role="alert" aria-live="polite">
-                {errors.general}
-              </div>
-            )}
-
-            <h2>Create new account</h2>
-
-            <div className="form-group">
-              <div className="input-wrap">
-                <input
-                  type="text"
-                  placeholder="First name"
-                  onChange={(e) => setFname(e.target.value)}
-                  required
-                  autoComplete="given-name"
-                  className={errors.fname ? "is-error" : ""}
-                  aria-invalid={!!errors.fname}
-                  aria-describedby={errors.fname ? "fname-error" : undefined}
-                />
-                {errors.fname && (
-                  <small id="fname-error" className="field-error">
-                    {errors.fname}
-                  </small>
-                )}
-              </div>
-
-              <div className="input-wrap">
-                <input
-                  type="text"
-                  placeholder="Last name"
-                  onChange={(e) => setLname(e.target.value)}
-                  autoComplete="family-name"
-                  className={errors.lname ? "is-error" : ""}
-                  aria-invalid={!!errors.lname}
-                  aria-describedby={errors.lname ? "lname-error" : undefined}
-                />
-                {errors.lname && (
-                  <small id="lname-error" className="field-error">
-                    {errors.lname}
-                  </small>
-                )}
-              </div>
-
-              <div className="input-wrap">
-                <input
-                  type="email"
-                  placeholder="Email address"
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  inputMode="email"
-                  autoComplete="email"
-                  className={errors.email ? "is-error" : ""}
-                  aria-invalid={!!errors.email}
-                  aria-describedby={errors.email ? "email-error" : undefined}
-                />
-                {errors.email && (
-                  <small id="email-error" className="field-error">
-                    {errors.email}
-                  </small>
-                )}
-              </div>
-
-              {/* Confirm Email */}
-              <div className="input-wrap">
-                <input
-                  type="email"
-                  placeholder="Confirm email address"
-                  onChange={(e) => setConfirmEmail(e.target.value)}
-                  required
-                  inputMode="email"
-                  autoComplete="email"
-                  className={errors.confirmEmail ? "is-error" : ""}
-                  aria-invalid={!!errors.confirmEmail}
-                  aria-describedby={errors.confirmEmail ? "confirm-email-error" : undefined}
-                />
-                {errors.confirmEmail && (
-                  <small id="confirm-email-error" className="field-error" role="alert" aria-live="polite">
-                    {errors.confirmEmail}
-                  </small>
-                )}
-              </div>
-
-              {/* Password with show/hide toggle */}
-           <div className="input-wrap password-wrap">
-  <div className="control"> {/* NEW inner wrapper */}
-    <input
-      type={showPassword ? "text" : "password"}
-      placeholder="New password"
-      onChange={(e) => setPassword(e.target.value)}
-      required
-      minLength={8}
-      pattern="(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).+"
-      title="At least 8 characters, 1 uppercase, 1 number, and 1 special character."
-      autoComplete="new-password"
-      className={`password-input ${errors.password ? "is-error" : ""}`}
-      aria-invalid={!!errors.password}
-      aria-describedby="pw-hint pw-error"
-    />
-    <button
-      type="button"
-      className="toggle-visibility"
-      onClick={() => setShowPassword((s) => !s)}
-      aria-label={showPassword ? "Hide password" : "Show password"}
-    >
-      {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-    </button>
-  </div>
-
-  <small id="pw-hint" className="help-text">
-    Must be 8+ chars and include 1 uppercase, 1 number, 1 special character.
-  </small>
-  {errors.password && (
-    <small id="pw-error" className="field-error">
-      {errors.password}
-    </small>
-  )}
-</div>
-
-            </div>
-
-            <button
-              type="submit"
-              className="signup-button"
-              disabled={loading}
-              aria-busy={loading}
-            >
-              {loading ? "Creating…" : "Sign Up"}
-            </button>
-          </form>
+        <div className="auth-two">
+          <label className="field">
+            <span className="field-label">First name</span>
+            <input
+              className="input"
+              type="text"
+              value={fname}
+              onChange={(e) => setFname(e.target.value)}
+              autoComplete="given-name"
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Last name</span>
+            <input
+              className="input"
+              type="text"
+              value={lname}
+              onChange={(e) => setLname(e.target.value)}
+              autoComplete="family-name"
+            />
+          </label>
         </div>
-      </div>
-    </div>
+
+        <div className="field">
+          <label className="field-label" htmlFor="su-email">Email</label>
+          <input
+            id="su-email"
+            className={`input ${errors.email ? "is-error" : ""}`}
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoComplete="email"
+            aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? "su-email-error" : undefined}
+          />
+          {errors.email && (
+            <span id="su-email-error" className="field-error" role="alert">{errors.email}</span>
+          )}
+        </div>
+
+        <div className="field">
+          <label className="field-label" htmlFor="su-confirm">Confirm email</label>
+          <input
+            id="su-confirm"
+            className={`input ${errors.confirmEmail ? "is-error" : ""}`}
+            type="email"
+            value={confirmEmail}
+            onChange={(e) => setConfirmEmail(e.target.value)}
+            required
+            autoComplete="email"
+            aria-invalid={!!errors.confirmEmail}
+            aria-describedby={errors.confirmEmail ? "su-confirm-error" : undefined}
+          />
+          {errors.confirmEmail && (
+            <span id="su-confirm-error" className="field-error" role="alert">{errors.confirmEmail}</span>
+          )}
+        </div>
+
+        <div className="field">
+          <label className="field-label" htmlFor="su-password">Password</label>
+          <PasswordInput
+            id="su-password"
+            className={errors.password ? "is-error" : ""}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            autoComplete="new-password"
+            aria-invalid={!!errors.password}
+            aria-describedby="su-password-help"
+          />
+          <span
+            id="su-password-help"
+            className={errors.password ? "field-error" : "field-help"}
+            role={errors.password ? "alert" : undefined}
+          >
+            {errors.password || "At least 8 characters, with an uppercase letter, a number and a symbol."}
+          </span>
+        </div>
+
+        <button type="submit" className="btn btn-primary btn-block" disabled={loading} aria-busy={loading}>
+          {loading ? "Creating account…" : "Create account"}
+        </button>
+      </form>
+    </AuthShell>
   );
 }
 export default Signup;

@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Bomb, Flag, Timer } from "lucide-react";
+import "./ChessApp.css";
 import "./Minesweeper.css";
 
 const DIFFICULTIES = {
@@ -198,44 +200,37 @@ export default function MinesweeperApp() {
   }
 
   return (
-    <div className="mines-root" onContextMenu={(e) => e.preventDefault()}>
-      <div className="mines-topbar">
-        <div className="group">
-          <label className="label">Difficulty</label>
-          <select
-            value={difficulty}
-            onChange={(e) => reset(e.target.value)}
-            className="select"
-          >
-            {Object.keys(DIFFICULTIES).map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
-        </div>
+    <div className="page game" onContextMenu={(e) => e.preventDefault()}>
+      <header className="game-head">
+        <h1 className="page-title">Minesweeper</h1>
+        <select
+          className="input"
+          value={difficulty}
+          onChange={(e) => reset(e.target.value)}
+          aria-label="Difficulty"
+        >
+          {Object.keys(DIFFICULTIES).map((k) => (
+            <option key={k}>{k}</option>
+          ))}
+        </select>
+        <button className="btn btn-primary" onClick={() => reset(difficulty)}>New game</button>
+      </header>
 
-        <div className="stats">
-          <div className="stat">⏱ <strong>{seconds.toString().padStart(3, "0")}</strong></div>
-          <div className="stat">💣 <strong>{Math.max(0, minesLeft)}</strong></div>
-          <div className="stat">✅ <strong>{revealedSafe}/{totalSafe}</strong></div>
-        </div>
-
-        <button className="btn" onClick={() => reset(difficulty)}>New Game</button>
+      <div className="mines-stats">
+        <span><Timer size={19} aria-label="Seconds" /> {seconds.toString().padStart(3, "0")}</span>
+        <span><Bomb size={19} aria-label="Mines left" /> {Math.max(0, minesLeft)}</span>
+        <span>{revealedSafe} of {totalSafe} cleared</span>
       </div>
 
-      <div
-        className={`status-bar ${state}`}
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {state === "ready"   && "Click any tile to begin — first click is always safe."}
-        {state === "playing" && "Right-click to flag. Click a number to chord."}
-        {state === "won"     && "🎉 You cleared the board!"}
-        {state === "lost"    && "💥 Boom! Try again."}
-      </div>
+      <p className={`mines-status ${state}`} role="status">
+        {state === "ready"   && "Pick any tile to begin. The first one is always safe."}
+        {state === "playing" && "Right-click (or press and hold) to flag. Click a number to open its neighbours."}
+        {state === "won"     && "You cleared the board!"}
+        {state === "lost"    && "Boom. Start a new game to try again."}
+      </p>
 
       <div
-        className="board"
+        className="mines-board"
         style={{ "--size": size }}
         role="grid"
         aria-label={`Minesweeper ${size} by ${size}`}
@@ -266,7 +261,7 @@ export default function MinesweeperApp() {
                 onClick={() => (cell.revealed ? chord(x, y) : reveal(x, y))}
                 onContextMenu={(e) => toggleFlag(x, y, e)}
               >
-                {cell.revealed ? (cell.mine ? "💣" : num) : cell.flagged ? "🚩" : ""}
+                {cell.revealed ? (cell.mine ? <Bomb /> : num) : cell.flagged ? <Flag fill="currentColor" /> : ""}
               </button>
             );
           })

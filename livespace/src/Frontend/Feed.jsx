@@ -1,5 +1,6 @@
 // src/Frontend/Feed.jsx
 import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   collection,
   doc,
@@ -18,6 +19,8 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { auth, db, storage } from "./firebase";
 import Likefeature from "./Likefeature";
 import Comments from "./Comments";
+import { ImagePlus, Pencil, Trash2, X } from "lucide-react";
+import { Mark } from "./Brand";
 import "./Feed.css";
 
 const FALLBACK = "https://i.imgur.com/qzsiOuh.png";
@@ -65,6 +68,36 @@ async function myFriendIds(uid) {
   return Array.from(s);
 }
 
+function PostHeader({ p, mine, onEdit, onDelete }) {
+  const mini = useMiniUser(p.userId);
+  const nav = useNavigate();
+  return (
+    <header className="post-head">
+      <button className="post-who" onClick={() => nav(`/profile/${p.userId}`)}>
+        <img className="avatar" src={mini?.photo || FALLBACK} alt="" />
+        <span>
+          <span className="post-author">{mini?.name || "…"}</span>
+          <time className="post-date">
+            {p.createdAt?.toDate
+              ? p.createdAt.toDate().toLocaleString([], { dateStyle: "medium", timeStyle: "short" })
+              : ""}
+          </time>
+        </span>
+      </button>
+      {mine && (
+        <div className="post-tools">
+          <button className="icon-btn sm" onClick={() => onEdit(p)} aria-label="Edit post" title="Edit">
+            <Pencil size={17} />
+          </button>
+          <button className="icon-btn sm danger" onClick={() => onDelete(p.id, p.userId)} aria-label="Delete post" title="Delete">
+            <Trash2 size={17} />
+          </button>
+        </div>
+      )}
+    </header>
+  );
+}
+
 /* ============================== FEED ============================== */
 export default function Feed() {
   const me = auth.currentUser;
@@ -74,9 +107,14 @@ export default function Feed() {
   const [postText, setPostText] = useState("");
   const [postFile, setPostFile] = useState(null);
   const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState("");
+  const myMini = useMiniUser(uid);
+  const postPreview = useMemo(() => (postFile ? URL.createObjectURL(postFile) : ""), [postFile]);
+  useEffect(() => () => { if (postPreview) URL.revokeObjectURL(postPreview); }, [postPreview]);
 
   // posts
   const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
   // inline edit
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState("");
@@ -91,7 +129,7 @@ export default function Feed() {
     let alive = true;
     (async () => {
       if (!uid) return;
-      const friends = await myFriendIds(uid);
+      const friends = await myFriendIds(uid).catch(() => []); // still show my own posts
       if (!alive) return;
       setSourceIds([uid, ...friends]);
     })();
@@ -114,8 +152,12 @@ export default function Feed() {
             .map((d) => ({ id: d.id, ...d.data() }))
             .filter((p) => p.text || p.image) // ignore empties
         );
+        setLoading(false);
       },
-      () => setPosts([])
+      () => {
+        setPosts([]);
+        setLoading(false);
+      }
     );
     return unsub;
   }, [uid, sourceIds]);
@@ -129,9 +171,10 @@ export default function Feed() {
   }
 
   const createPost = async () => {
-    if (!uid || (!postText && !postFile)) return;
+    if (!uid || (!postText.trim() && !postFile)) return;
     try {
       setCreating(true);
+      setCreateError("");
       let imageUrl = "";
       if (postFile) imageUrl = await uploadImage(postFile, "posts");
 
@@ -146,6 +189,9 @@ export default function Feed() {
 
       setPostText("");
       setPostFile(null);
+    } catch (e) {
+      console.error("create post failed:", e);
+      setCreateError("Your post wasn't shared. Check your connection and try again.");
     } finally {
       setCreating(false);
     }
@@ -196,164 +242,140 @@ export default function Feed() {
   };
 
   /* ---------- render ---------- */
-  const PostHeader = ({ p }) => {
-    const mini = useMiniUser(p.userId);
-    const mine = p.userId === uid;
-    return (
-      <div className="feed-hdr">
-        <img className="feed-avatar" src={mini?.photo || FALLBACK} alt="" />
-        <div className="feed-hnames">
-          <div className="feed-author">
-            {mini?.name || "Someone"} {mine && <span className="you-badge">You</span>}
-          </div>
-          <div className="feed-date">
-            {p.createdAt?.toDate ? p.createdAt.toDate().toLocaleString() : ""}
-          </div>
-        </div>
-        {mine && (
-          <div className="feed-own-actions">
-            <button className="mini-btn" onClick={() => beginEdit(p)}>Edit</button>
-            <button className="mini-btn danger" onClick={() => removePost(p.id, p.userId)}>
-              Delete
-            </button>
-          </div>
-        )}
-      </div>
-    );
+  const pickEditImage = (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setEditFile(f);
+    setEditPreview(URL.createObjectURL(f));
   };
 
   return (
-    <div className="feed-wrap">
+    <div className="feed">
+      <h1 className="sr-only">Feed</h1>
 
       {/* composer */}
-      <div className="composer card">
-        <textarea
-          placeholder="What's on your mind?"
-          rows={3}
-          value={postText}
-          onChange={(e) => setPostText(e.target.value)}
-        />
-        <div className="composer-row">
-          <label className="btn btn-ghost" style={{ cursor: "pointer" }}>
-            Choose File
-            <input
-              type="file"
-              accept="image/*"
-              hidden
-              onChange={(e) => setPostFile(e.target.files?.[0] || null)}
-            />
-          </label>
-          <div style={{ flex: 1 }} />
-          <button className="btn btn-ghost" onClick={() => { setPostText(""); setPostFile(null); }}>
-            Clear
-          </button>
-          <button className="btn btn-primary" disabled={creating} onClick={createPost}>
-            {creating ? "Posting…" : "Post"}
-          </button>
+      <section className="card compose" aria-label="New post">
+        <img className="avatar" src={myMini?.photo || FALLBACK} alt="" />
+        <div className="compose-main">
+          <textarea
+            placeholder="What's on your mind?"
+            aria-label="What's on your mind?"
+            rows={2}
+            value={postText}
+            onChange={(e) => setPostText(e.target.value)}
+          />
+          {postPreview && (
+            <div className="compose-preview">
+              <img src={postPreview} alt="Selected" />
+              <button className="icon-btn sm" onClick={() => setPostFile(null)} aria-label="Remove photo">
+                <X size={18} />
+              </button>
+            </div>
+          )}
+          {createError && <p className="field-error" role="alert">{createError}</p>}
+          <div className="compose-row">
+            <label className="btn">
+              <ImagePlus size={18} aria-hidden="true" /> Photo
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => {
+                  setPostFile(e.target.files?.[0] || null);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <button
+              className="btn btn-primary"
+              disabled={creating || (!postText.trim() && !postFile)}
+              onClick={createPost}
+            >
+              {creating ? "Posting…" : "Post"}
+            </button>
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* posts */}
-      <div className="feed-list">
-        {posts.map((p) => {
-          const editing = editingId === p.id;
-          return (
-            <div key={p.id} className="feed-card card">
-              <PostHeader p={p} />
-
-              {!editing ? (
-                <>
-                  {p.text && <p className="feed-text">{p.text}</p>}
-                  {p.image && (
-                    <img className="feed-image" src={p.image} alt="post" loading="lazy" />
-                  )}
-
-                  <div className="mt-8">
-                    <Likefeature
-                      postId={p.id}
-                      postOwnerId={p.userId}
-                      likes={p.likes || []}
-                      currentUserId={uid}
-                      onChange={(likes) =>
-                        setPosts((prev) =>
-                          prev.map((x) => (x.id === p.id ? { ...x, likes } : x))
-                        )
-                      }
-                    />
-                  </div>
-
-                  <Comments post={p} currentUserId={uid} />
-                </>
-              ) : (
-                // EDIT MODE
-                <div className="edit-box">
-                  <textarea
-                    value={editText}
-                    onChange={(e) => setEditText(e.target.value)}
-                    rows={4}
-                  />
-                  {editPreview ? (
-                    <>
-                      <img className="feed-image" src={editPreview} alt="preview" />
-                      <div className="row gap">
-                        <label className="btn btn-ghost" style={{ cursor: "pointer" }}>
-                          Replace image
-                          <input
-                            type="file"
-                            accept="image/*"
-                            hidden
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (f) {
-                                setEditFile(f);
-                                setEditPreview(URL.createObjectURL(f));
-                              }
-                            }}
-                          />
-                        </label>
-                        <button
-                          className="btn btn-ghost"
-                          onClick={() => {
-                            setEditFile(null);
-                            setEditPreview("");
-                          }}
-                        >
-                          Remove image
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <label className="btn btn-ghost" style={{ cursor: "pointer" }}>
-                      Add image
-                      <input
-                        type="file"
-                        accept="image/*"
-                        hidden
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) {
-                            setEditFile(f);
-                            setEditPreview(URL.createObjectURL(f));
-                          }
-                        }}
-                      />
-                    </label>
-                  )}
-
-                  <div className="row gap mt-8">
-                    <button className="btn btn-primary" disabled={editBusy} onClick={() => saveEdit(p)}>
-                      {editBusy ? "Saving…" : "Save"}
-                    </button>
-                    <button className="btn btn-ghost" disabled={editBusy} onClick={cancelEdit}>
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
+      {loading &&
+        [0, 1].map((i) => (
+          <div key={i} className="card post" aria-hidden="true">
+            <div className="post-who">
+              <div className="skel avatar" />
+              <div className="skel" style={{ width: 150, height: 16 }} />
             </div>
-          );
-        })}
-      </div>
+            <div className="skel" style={{ height: 200, marginTop: 16 }} />
+          </div>
+        ))}
+
+      {!loading && posts.length === 0 && (
+        <div className="card empty">
+          <Mark />
+          <h3>It's quiet in here</h3>
+          <p>Share your first post above, or search for friends to fill this space.</p>
+        </div>
+      )}
+
+      {posts.map((p) => (
+        <article key={p.id} className="card post">
+          <PostHeader p={p} mine={p.userId === uid} onEdit={beginEdit} onDelete={removePost} />
+
+          {editingId !== p.id ? (
+            <>
+              {p.text && <p className="post-text">{p.text}</p>}
+              {p.image && <img className="post-image" src={p.image} alt="" loading="lazy" />}
+
+              <div className="post-bar">
+                <Likefeature
+                  postId={p.id}
+                  postOwnerId={p.userId}
+                  likes={p.likes || []}
+                  currentUserId={uid}
+                  onChange={(likes) =>
+                    setPosts((prev) => prev.map((x) => (x.id === p.id ? { ...x, likes } : x)))
+                  }
+                />
+              </div>
+
+              <Comments post={p} currentUserId={uid} />
+            </>
+          ) : (
+            <div className="post-edit">
+              <textarea
+                className="input"
+                value={editText}
+                onChange={(e) => setEditText(e.target.value)}
+                rows={4}
+                aria-label="Edit post"
+              />
+              {editPreview && <img className="post-image" src={editPreview} alt="" />}
+              <div className="btn-row">
+                <label className="btn">
+                  <ImagePlus size={18} aria-hidden="true" /> {editPreview ? "Replace photo" : "Add photo"}
+                  <input type="file" accept="image/*" className="sr-only" onChange={pickEditImage} />
+                </label>
+                {editPreview && (
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      setEditFile(null);
+                      setEditPreview("");
+                    }}
+                  >
+                    Remove photo
+                  </button>
+                )}
+                <span className="spacer" />
+                <button className="btn" disabled={editBusy} onClick={cancelEdit}>Cancel</button>
+                <button className="btn btn-primary" disabled={editBusy} onClick={() => saveEdit(p)}>
+                  {editBusy ? "Saving…" : "Save"}
+                </button>
+              </div>
+            </div>
+          )}
+        </article>
+      ))}
     </div>
   );
 }

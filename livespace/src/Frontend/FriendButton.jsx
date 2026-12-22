@@ -177,34 +177,34 @@ export default function FriendButton({ viewerId, profileUserId, onChanged = () =
 
   if (status === "friends") {
     return (
-      <div style={{ display: "flex", gap: 8 }}>
-        <button className="btn btn-ghost" disabled>Friends ✓</button>
-        <button className="btn btn-ghost" onClick={unfriend}>Unfriend</button>
+      <div className="btn-row">
+        <button className="btn" disabled>Friends</button>
+        <button className="btn" onClick={unfriend}>Unfriend</button>
       </div>
     );
   }
 
   if (status === "pending_out") {
     return (
-      <div style={{ display: "flex", gap: 8 }}>
-        <button className="btn btn-ghost" disabled>Requested…</button>
-        <button className="btn btn-ghost" onClick={cancelOrDecline}>Cancel</button>
+      <div className="btn-row">
+        <button className="btn" disabled>Request sent</button>
+        <button className="btn" onClick={cancelOrDecline}>Cancel</button>
       </div>
     );
   }
 
   if (status === "pending_in") {
     return (
-      <div style={{ display: "flex", gap: 8 }}>
+      <div className="btn-row">
         <button className="btn btn-primary" onClick={accept}>Accept</button>
-        <button className="btn btn-ghost" onClick={cancelOrDecline}>Decline</button>
+        <button className="btn" onClick={cancelOrDecline}>Decline</button>
       </div>
     );
   }
 
   return (
     <button className="btn btn-primary" onClick={sendRequest} disabled={status === "loading"}>
-      Add Friend
+      Add friend
     </button>
   );
 }

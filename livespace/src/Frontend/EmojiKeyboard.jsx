@@ -1,6 +1,7 @@
 // EmojiKeyboard.jsx
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import EMOJI_DATA, { CATEGORIES, TONEABLE, SKIN_TONES, toneApply, normalizeString, EMOTICON_MAP } from "./emojiData";
+import "./EmojiKeyboard.css";
 
 const LS_RECENTS_KEY = "ls_recent_emoji_v1";
 
@@ -89,7 +90,7 @@ export default function EmojiKeyboard({
 
   function renderToneRow() {
     return (
-      <div style={{ display: "flex", gap: 6, marginLeft: "auto" }}>
+      <div className="emoji-tones">
         <ToneDot label="Default" on={tone === "default"} onClick={() => setTone("default")} />
         {SKIN_TONES.map((t) => (
           <ToneDot key={t.id} label={t.label} on={tone === t.id} onClick={() => setTone(t.id)} swatch={t.swatch} />
@@ -101,78 +102,35 @@ export default function EmojiKeyboard({
   return (
     <div
       ref={rootRef}
-      style={{
-        position: "absolute",
-        ...(anchor.includes("bottom") ? { bottom: "44px" } : { top: "44px" }),
-        ...(anchor.includes("right") ? { right: 0 } : { left: 0 }),
-        background: "#fff",
-        border: "1px solid #ddd",
-        borderRadius: 12,
-        boxShadow: "0 14px 40px rgba(0,0,0,.18)",
-        width: maxPerRow * 42 + 24, // grid width + paddings
-        zIndex: 9999,
-        userSelect: "none",
-      }}
+      className={`emoji ${anchor.includes("bottom") ? "from-bottom" : "from-top"} ${
+        anchor.includes("right") ? "at-right" : "at-left"
+      }`}
+      style={{ "--cols": maxPerRow }}
     >
-      {/* Header: Tabs + Search + Tone */}
-      <div style={{ padding: 10, borderBottom: "1px solid #eee" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <Tabs value={tab} onChange={setTab} />
-          {renderToneRow()}
-        </div>
-        <div style={{ marginTop: 8 }}>
-          <input
-            ref={searchRef}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search emoji or type emoticons like :)"
-            style={{
-              width: "100%",
-              padding: "8px 10px",
-              borderRadius: 8,
-              border: "1px solid #ddd",
-              outline: "none",
-            }}
-          />
-        </div>
+      <div className="emoji-top">
+        <input
+          ref={searchRef}
+          className="input"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search, or type :)"
+          aria-label="Search emoji"
+        />
+        {renderToneRow()}
       </div>
 
-      {/* Grid */}
-      <div
-        style={{
-          padding: 8,
-          maxHeight: 320,
-          overflowY: "auto",
-          display: "grid",
-          gridTemplateColumns: `repeat(${maxPerRow}, 1fr)`,
-          gap: 6,
-        }}
-      >
+      <Tabs value={tab} onChange={setTab} />
+
+      <div className="emoji-grid">
         {grid.length === 0 && (
-          <div style={{ padding: 10, color: "#777", gridColumn: `span ${maxPerRow}` }}>
-            {filtered ? "No results" : "No recent emoji"}
+          <div className="emoji-none">
+            {filtered ? "No emoji match that." : "Emoji you use will be kept here. Pick a category to begin."}
           </div>
         )}
         {grid.map((e) => {
           const show = TONEABLE.has(e.char) && tone !== "default" ? toneApply(e.char, tone) : e.char;
           return (
-            <button
-              key={`${e.char}-${e.name}`}
-              onClick={() => handlePick(show)}
-              title={e.name}
-              style={{
-                fontSize: 22,
-                lineHeight: "32px",
-                width: 36,
-                height: 36,
-                borderRadius: 8,
-                border: "1px solid #eee",
-                background: "#fff",
-                cursor: "pointer",
-              }}
-              onMouseEnter={(ev) => { ev.currentTarget.style.background = "#f7f9fb"; }}
-              onMouseLeave={(ev) => { ev.currentTarget.style.background = "#fff"; }}
-            >
+            <button key={`${e.char}-${e.name}`} onClick={() => handlePick(show)} title={e.name}>
               {show}
             </button>
           );
@@ -185,23 +143,9 @@ export default function EmojiKeyboard({
 function Tabs({ value, onChange }) {
   const tabs = ["Recent", ...CATEGORIES];
   return (
-    <div style={{ display: "flex", gap: 6 }}>
+    <div className="emoji-tabs">
       {tabs.map((t) => (
-        <button
-          key={t}
-          onClick={() => onChange(t)}
-          style={{
-            borderRadius: 20,
-            padding: "6px 10px",
-            border: "1px solid #e5e7eb",
-            background: value === t ? "#122939" : "#fff",
-            color: value === t ? "#fff" : "#122939",
-            fontWeight: 700,
-            cursor: "pointer",
-            fontSize: 12,
-          }}
-          title={t}
-        >
+        <button key={t} onClick={() => onChange(t)} className={value === t ? "is-active" : ""}>
           {t}
         </button>
       ))}
@@ -214,12 +158,10 @@ function ToneDot({ on, onClick, label, swatch }) {
     <button
       onClick={onClick}
       title={`Skin tone: ${label}`}
-      style={{
-        width: 22, height: 22, borderRadius: 999,
-        border: on ? "2px solid #122939" : "1px solid #ccc",
-        background: swatch || "linear-gradient(135deg, #f7f7f7, #eee)",
-        cursor: "pointer",
-      }}
+      aria-label={`Skin tone: ${label}`}
+      aria-pressed={on}
+      className="emoji-tone"
+      style={{ background: swatch || "#ffd45c" }}
     />
   );
 }

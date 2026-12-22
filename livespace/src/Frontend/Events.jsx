@@ -18,6 +18,7 @@ import {
 } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { auth, db, storage } from "./firebase";
+import { CalendarDays, Check, ImagePlus } from "lucide-react";
 import "./Events.css";
 
 const FALLBACK = "https://i.imgur.com/qzsiOuh.png";
@@ -95,20 +96,19 @@ function FriendPill({ uid, selected, onToggle }) {
       type="button"
       className={`fp-pill ${on ? "on" : ""}`}
       onClick={() => onToggle(uid)}
+      aria-pressed={on}
       title={mini.name}
     >
       <img src={mini.photo} alt="" />
       <span className="fp-name">{mini.name}</span>
-      {on && <span className="fp-check">✔</span>}
+      {on && <Check size={15} aria-hidden="true" />}
     </button>
   );
 }
 function MiniAvatar({ uid }) {
   const mini = useMiniUser(uid);
   return (
-    <div className="mini-avatar" title={mini?.name || "Someone"}>
-      <img src={mini?.photo || FALLBACK} alt="" />
-    </div>
+    <img className="avatar sm" src={mini?.photo || FALLBACK} alt={mini?.name || "Someone"} title={mini?.name} />
   );
 }
 function MiniName({ uid }) {
@@ -318,111 +318,130 @@ export default function Events() {
     const imOrganizer = ev.organizerId === uid;
     const isInvitee = Array.isArray(ev.attendees) && ev.attendees.includes(uid);
 
+    const when = ev.startAt?.toDate ? ev.startAt.toDate() : null;
+    const imGoing = Array.isArray(ev.going) && ev.going.includes(uid);
+    const imNotGoing = Array.isArray(ev.notGoing) && ev.notGoing.includes(uid);
+
     return (
-      <li className="event-row">
-        <div className="event-media">
-          {ev.imageUrl ? (
-            <img className="event-cover" src={ev.imageUrl} alt="" />
-          ) : (
-            <div className="event-cover placeholder">No image</div>
-          )}
-        </div>
-
-        <div className="event-main">
-          <div className="event-title">
-            {ev.title}{" "}
-            {manage ? null : <span className="pill">{isInvitee ? "Invite" : ev.visibility}</span>}
+      <li className="card event">
+        {ev.imageUrl && <img className="event-cover" src={ev.imageUrl} alt="" />}
+        <div className="event-body">
+          <div className="event-date" aria-hidden="true">
+            <span>{when ? when.toLocaleDateString([], { month: "short" }) : "–"}</span>
+            <strong>{when ? when.getDate() : "?"}</strong>
           </div>
 
-          <div className="event-desc">{ev.description}</div>
+          <div className="event-main">
+            <h3>{ev.title}</h3>
+            <p className="event-meta">
+              {when
+                ? when.toLocaleString([], { weekday: "long", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })
+                : "Date to be decided"}
+              {" · "}
+              {isInvitee && !manage ? "You're invited" : ev.visibility === "private" ? "Private" : "Public"}
+            </p>
+            {ev.description && <p className="event-desc">{ev.description}</p>}
+            <p className="event-meta">
+              Hosted by <strong><MiniName uid={ev.organizerId} /></strong>
+              {Array.isArray(ev.attendees) && ev.attendees.length > 0 && (
+                <>
+                  {" with "}
+                  {ev.attendees.map((id, i) => (
+                    <span key={id}>
+                      <MiniName uid={id} />
+                      {i < ev.attendees.length - 1 ? ", " : ""}
+                    </span>
+                  ))}
+                </>
+              )}
+            </p>
 
-          <div className="event-meta">
-            {ev.startAt?.toDate ? ev.startAt.toDate().toLocaleString() : ""}
-          </div>
-
-          <div className="event-meta">
-            Organizer: <strong><MiniName uid={ev.organizerId} /></strong>
-          </div>
-
-          {Array.isArray(ev.attendees) && ev.attendees.length > 0 && (
-            <div className="event-meta">
-              With:{" "}
-              {ev.attendees.map((id, i) => (
-                <span key={id}>
-                  <MiniName uid={id} />
-                  {i < ev.attendees.length - 1 ? ", " : ""}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {Array.isArray(ev.going) && ev.going.length > 0 && (
-            <div className="event-going">
-              <div className="eg-label">Going:</div>
-              <div className="eg-avatars">
-                {ev.going.map((id) => (
-                  <MiniAvatar key={id} uid={id} />
-                ))}
+            {Array.isArray(ev.going) && ev.going.length > 0 && (
+              <div className="event-going">
+                <div className="event-faces">
+                  {ev.going.map((id) => <MiniAvatar key={id} uid={id} />)}
+                </div>
+                {ev.going.length} going
               </div>
+            )}
+
+            <div className="btn-row">
+              {manage && imOrganizer && (
+                <>
+                  <button className="btn btn-sm" onClick={() => startEdit(ev)}>Edit</button>
+                  <button className="btn btn-sm danger" onClick={() => removeEvent(ev.id)}>Delete</button>
+                </>
+              )}
+              {!manage && (
+                <>
+                  <button
+                    className={`btn btn-sm ${imGoing ? "btn-primary" : ""}`}
+                    aria-pressed={imGoing}
+                    onClick={() => rsvpGoing(ev.id)}
+                  >
+                    {imGoing && <Check size={16} aria-hidden="true" />} Going
+                  </button>
+                  <button
+                    className={`btn btn-sm ${imNotGoing ? "is-picked" : ""}`}
+                    aria-pressed={imNotGoing}
+                    onClick={() => rsvpNotGoing(ev.id)}
+                  >
+                    {imNotGoing && <Check size={16} aria-hidden="true" />} Can't go
+                  </button>
+                </>
+              )}
             </div>
-          )}
-        </div>
-
-        <div className="event-actions">
-          {manage && imOrganizer && (
-            <>
-              <button className="btn btn-ghost" onClick={() => startEdit(ev)}>Edit</button>
-              <button className="btn btn-ghost danger" onClick={() => removeEvent(ev.id)}>
-                Delete
-              </button>
-            </>
-          )}
-
-          {!manage && (
-            <>
-              <button className="btn btn-primary" onClick={() => rsvpGoing(ev.id)}>Going</button>
-              <button className="btn btn-ghost" onClick={() => rsvpNotGoing(ev.id)}>Not going</button>
-            </>
-          )}
+          </div>
         </div>
       </li>
     );
   };
 
   return (
-    <div className="events-page">
-      <h2 className="events-title">Events</h2>
+    <div className="page">
+      <h1 className="page-title">Events</h1>
+      <p className="page-sub">Plan something and bring your friends along.</p>
 
       {/* Create / Edit form */}
-      <div className="events-form">
-        <input
-          type="text"
-          placeholder="Event title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
+      <section className="card events-form" aria-label={editingId ? "Edit event" : "New event"}>
+        <h2 className="section-title">{editingId ? "Edit event" : "Plan an event"}</h2>
 
-        <textarea
-          placeholder="Description"
-          rows={3}
-          value={desc}
-          onChange={(e) => setDesc(e.target.value)}
-        />
+        <div className="events-two">
+          <label className="field">
+            <span className="field-label">What's happening?</span>
+            <input className="input" type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
+          </label>
+          <label className="field">
+            <span className="field-label">When</span>
+            <input className="input" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} />
+          </label>
+        </div>
 
-        <input
-          type="datetime-local"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-        />
+        <label className="field">
+          <span className="field-label">Details</span>
+          <textarea className="input" rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} />
+        </label>
 
-        {/* Image picker */}
-        <div className="ev-imgu">
-          <label className="btn btn-ghost" style={{ cursor: "pointer" }}>
-            {imagePreview ? "Replace image" : "Add image"}
+        {/* Friend picker */}
+        <div className="field">
+          <span className="field-label">Bring friends</span>
+          <div className="fp-grid">
+            {friendIds.length === 0 && <span className="muted">Add some friends first, then invite them here.</span>}
+            {friendIds.map((fid) => (
+              <FriendPill key={fid} uid={fid} selected={attendees} onToggle={toggleAttendee} />
+            ))}
+          </div>
+        </div>
+
+        {imagePreview && <img className="events-preview" src={imagePreview} alt="Event cover preview" />}
+
+        <div className="btn-row">
+          <label className="btn">
+            <ImagePlus size={18} aria-hidden="true" /> {imagePreview ? "Replace cover" : "Add cover"}
             <input
               type="file"
               accept="image/*"
-              style={{ display: "none" }}
+              className="sr-only"
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f) {
@@ -433,84 +452,56 @@ export default function Events() {
             />
           </label>
           {imagePreview && (
-            <div className="ev-img-preview">
-              <img src={imagePreview} alt="preview" />
-              <button
-                className="btn btn-ghost"
-                onClick={() => {
-                  setEventImageFile(null);
-                  setImagePreview("");
-                }}
-              >
-                Remove
-              </button>
-            </div>
+            <button
+              className="btn"
+              onClick={() => {
+                setEventImageFile(null);
+                setImagePreview("");
+              }}
+            >
+              Remove cover
+            </button>
           )}
+          <select
+            className="input events-vis"
+            aria-label="Who can see it"
+            value={visibility}
+            onChange={(e) => setVisibility(e.target.value)}
+          >
+            <option value="public">Public</option>
+            <option value="private">Private</option>
+          </select>
+          <span className="spacer" />
+          {editingId && (
+            <button className="btn" onClick={resetForm} disabled={saving}>Cancel</button>
+          )}
+          <button
+            className="btn btn-primary"
+            onClick={editingId ? saveEdit : createEvent}
+            disabled={saving || !title || !date}
+          >
+            {saving ? "Saving…" : editingId ? "Save changes" : "Create event"}
+          </button>
         </div>
+      </section>
 
-        {/* Friend picker */}
-        <div className="fp-wrap">
-          <div className="fp-label">Tag friends</div>
-          <div className="fp-grid">
-            {friendIds.length === 0 && <div className="fp-empty">No friends yet.</div>}
-            {friendIds.map((fid) => (
-              <FriendPill
-                key={fid}
-                uid={fid}
-                selected={attendees}
-                onToggle={toggleAttendee}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="row">
-          <label className="ev-vis-lbl">
-            Visibility:
-            <select value={visibility} onChange={(e) => setVisibility(e.target.value)}>
-              <option value="public">Public</option>
-              <option value="private">Private</option>
-            </select>
-          </label>
-
-          <div className="ev-actions">
-            {editingId ? (
-              <>
-                <button className="btn btn-primary" onClick={saveEdit} disabled={saving}>
-                  {saving ? "Saving…" : "Save changes"}
-                </button>
-                <button className="btn btn-ghost" onClick={resetForm} disabled={saving}>
-                  Cancel
-                </button>
-              </>
-            ) : (
-              <button className="btn btn-primary" onClick={createEvent} disabled={saving}>
-                {saving ? "Creating…" : "Create event"}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Organizer section */}
-      <section className="ev-sec">
-        <h3 className="ev-h3">Organizing</h3>
-        {organizing.length === 0 && <div className="muted">No events yet.</div>}
+      <section>
+        <h2 className="section-title">You're hosting</h2>
+        {organizing.length === 0 && (
+          <p className="events-none"><CalendarDays size={20} aria-hidden="true" /> Events you create show up here.</p>
+        )}
         <ul className="events-list">
-          {organizing.map((ev) => (
-            <EventCard key={ev.id} ev={ev} manage />
-          ))}
+          {organizing.map((ev) => <EventCard key={ev.id} ev={ev} manage />)}
         </ul>
       </section>
 
-      {/* Invited section */}
-      <section className="ev-sec">
-        <h3 className="ev-h3">Invited</h3>
-        {invited.length === 0 && <div className="muted">No invites.</div>}
+      <section>
+        <h2 className="section-title">You're invited</h2>
+        {invited.length === 0 && (
+          <p className="events-none"><CalendarDays size={20} aria-hidden="true" /> No invitations right now.</p>
+        )}
         <ul className="events-list">
-          {invited.map((ev) => (
-            <EventCard key={ev.id} ev={ev} />
-          ))}
+          {invited.map((ev) => <EventCard key={ev.id} ev={ev} />)}
         </ul>
       </section>
     </div>

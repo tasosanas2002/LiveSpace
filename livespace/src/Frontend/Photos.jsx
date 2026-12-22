@@ -11,6 +11,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { useParams } from "react-router-dom";
 import { db, auth } from "./firebase";
 import PhotoModal from "./PhotoModal";
+import { Mark } from "./Brand";
 import "./Photos.css";
 
 const FALLBACK_IMAGE = "https://i.imgur.com/qzsiOuh.png";
@@ -104,27 +105,34 @@ export default function Photos() {
   }, [params.uid, authUid]);
 
   return (
-    <div className="photos-page">
-      <h2 className="photos-title">
-        {params.uid ? "Photos" : "Your Photos"}
-      </h2>
+    <div className="page">
+      <h1 className="page-title">{params.uid ? "Photos" : "Your photos"}</h1>
+      <p className="page-sub">Everything you've shared, plus profile and cover pictures.</p>
 
-      {loading && <div className="muted">Loading photos…</div>}
+      {loading && (
+        <div className="gallery" aria-label="Loading photos">
+          {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="skel gallery-item" />)}
+        </div>
+      )}
 
       {!loading && photos.length === 0 && (
-        <div className="muted">No photos yet.</div>
+        <div className="card empty">
+          <Mark />
+          <h3>No photos yet</h3>
+          <p>Photos you add to your posts and profile are collected here.</p>
+        </div>
       )}
 
       {!loading && photos.length > 0 && (
-        <div className="photos-grid">
+        <div className="gallery">
           {photos.map((p) => (
             <button
               key={p.id}
-              className="photos-btn"
+              className="gallery-item"
               onClick={() => setActivePhoto(p)}
-              title={p.type || "photo"}
+              aria-label={`Open ${p.type || "post"} photo`}
             >
-              <img src={p.url} alt={p.type || "photo"} />
+              <img src={p.url} alt="" loading="lazy" />
             </button>
           ))}
         </div>

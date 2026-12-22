@@ -1,501 +1,86 @@
-:root{
-  /* Brand palette */
-  --brand-50:  #E9FCF5;
-  --brand-100: #C9F7E8;
-  --brand-300: #7DE8CB;
-  --brand-400: #46DEBA;
-  --brand-500: #19D3A5;   /* primary */
-  --brand-600: #13C19A;
-  --brand-700: #10A485;
-  --brand-800: #0F8C6F;
-
-  --ink:   #0F2530;
-  --muted: #5D7482;
-
-  --surface: #0F1A1F;
-  --surface-soft: #0C161A;
-  --border: #0FB386;
-
-  --radius-s: 10px;
-  --radius-m: 14px;
-  --radius-l: 20px;
-
-  --shadow-1: 0 2px 6px rgba(15,37,48,.08);
-  --shadow-2: 0 10px 24px rgba(15,37,48,.16);
-  --ring: 0 0 0 4px color-mix(in oklab, var(--brand-500) 24%, transparent);
-
-  /* Page gradient (kept your spirit, softened) */
-  --pageTop: #2AE3A6;
-  --pageMid: #19D3A5;
-  --pageBot: #0FB386;
-
-  /* Navbar */
-  --navTop: #0F2530;
-  --navBot: #0B1E27;
-
-  color-scheme: light dark;
-}
-
-/* ---------- Base ---------- */
-*{ box-sizing: border-box; }
-html, body, #root{ height: 100%; }
-body{
-  margin: 0;
-  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
-  color: var(--ink);
-   background: url("signup.jpg");
-  background-attachment: fixed;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-/* Motion respect */
-@media (prefers-reduced-motion: reduce){
-  *{ animation: none !important; transition: none !important; }
-}
-
-/* ---------- Navbar ---------- */
-.navbar{
-  background: linear-gradient(180deg, var(--navTop), var(--navBot));
-  box-shadow: 0 6px 18px rgba(0,0,0,.25);
-  
-}
-.navbar-container{
-  max-width: 1180px; margin: 0 auto;
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 16px; padding: 0 clamp(12px, 2vw, 18px);
-}
-.brand-logo{
-  font-size: clamp(24px, 2.6vw, 34px);
-  font-weight: 900; letter-spacing: .2px;
-  color: var(--brand-400);
-  text-shadow: 0 1px 0 rgba(0,0,0,.15);
-}
-.login-form{
-  display: flex; gap: 10px; flex-wrap: wrap;
-}
-.login-form input{
-  width: min(240px, 38vw);
-  padding: 10px 12px; border-radius: var(--radius-m);
-  border: 1px solid color-mix(in oklab, var(--border) 70%, #0000);
-  background: var(--surface);
-  box-shadow: var(--shadow-1);
-  color: white;
-}
-.login-form input::placeholder{ color: #6e7d85; }
-.login-form input:focus-visible{
-  outline: none; box-shadow: var(--ring), var(--shadow-1);
-  border-color: var(--brand-500);
-}
-.login-button{
-  border-radius: var(--radius-m); border: none;
-  padding: 10px 14px; font-weight: 800;
-  color: #06231A;
-  background: linear-gradient(180deg, var(--brand-400), var(--brand-600));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), var(--shadow-2);
-  cursor: pointer; transition: transform .08s ease, filter .15s ease;
-}
-.login-button:hover{ filter: brightness(1.05); }
-.login-button:active{ transform: translateY(1px); }
-
-/* ---------- Layout ---------- */
-.signup-page{
+/* Sign up, log in and verify email */
+.auth {
   display: grid;
-  grid-template-columns: 1fr min(400px, 92vw);
-  align-items: center;
+  grid-template-columns: minmax(0, 1.15fr) minmax(440px, .85fr);
   min-height: 100vh;
-  gap: clamp(16px, 3vw, 48px);
-  padding: clamp(24px, 4vw, 40px) clamp(16px, 4vw, 32px);
-  position: relative;
-}
-.motto-section{
-  color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.25);
-}
-.motto-section h1{
-  font-size: clamp(40px, 6vw, 76px);
-  font-weight: 900; margin: 0 0 10px;
-  line-height: 1.02;
-}
-.motto-section p{
-  font-size: clamp(16px, 1.8vw, 20px);
-  line-height: 1.6; max-width: 52ch;
 }
 
-/* ---------- Signup Card ---------- */
-.signup-container{
+.auth-hero {
+  position: sticky; top: 0;
+  height: 100vh;
+  min-height: 560px;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  padding: 36px clamp(28px, 4.5vw, 72px) 0;
+  background: #0b3a3e;
+  color: #e9fbf9;
+}
+.auth-brand {
+  display: flex; align-items: center; gap: 12px;
+  font-family: var(--font-display); font-weight: 700; font-size: 23px; letter-spacing: -.02em;
+}
+.auth-brand .mark { width: 46px; }
+.auth-version {
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: #14575a;
+  color: #a9ece7;
+  font-family: var(--font-body); font-size: 13px; font-weight: 600; letter-spacing: 0;
+}
+.auth-pitch { margin-top: clamp(28px, 8vh, 92px); position: relative; z-index: 1; }
+.auth-pitch h1 {
+  max-width: 10ch;
+  margin: 0;
+  font-size: clamp(42px, 5.6vw, 84px);
+  font-weight: 750;
+  line-height: .98;
+  letter-spacing: -.04em;
+}
+.auth-pitch p { max-width: 44ch; margin: 22px 0 0; color: #b5dbd8; font-size: 17.5px; }
+.auth-art {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  width: 100%; height: 46%;
+}
+.figure { transform-origin: 0 330px; animation: lean 6s ease-in-out infinite alternate; }
+@keyframes lean { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+
+.auth-panel {
+  display: grid; place-items: center;
+  padding: 40px 28px;
   background: var(--surface);
-  border-radius: var(--radius-l);
-  padding: clamp(18px, 2.2vw, 24px);
-  width: 100%;
-  box-shadow: var(--shadow-2);
-  border: 1px solid var(--border);
 }
-.signup-header h1{
-  font-size: clamp(24px, 2.2vw, 32px);
-  font-weight: 900; color: var(--brand-600);
-  margin: 0 0 6px;
-}
-.signup-header p{ margin: 0 0 16px; color: var(--muted); }
-.signup-form{ display: flex; flex-direction: column; gap: 12px; }
-.signup-form h2{ margin: 4px 0 4px; font-size: 20px; font-weight: 800; }
+.auth-form { width: min(420px, 100%); }
+.auth-form h2 { margin: 0; font-size: 30px; font-weight: 700; }
+.auth-lead { margin: 8px 0 24px; color: var(--muted); }
+.auth-form form { display: grid; gap: 16px; }
+.auth-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.auth-form .btn-block { margin-top: 6px; }
 
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.auth-tabs {
+  display: grid; grid-template-columns: 1fr 1fr;
+  margin-bottom: 32px; padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
 }
+.auth-tabs a {
+  padding: 10px; border-radius: 999px;
+  color: var(--muted); font-weight: 620; text-align: center; text-decoration: none;
+  transition: background-color .16s ease, color .16s ease;
+}
+.auth-tabs a:hover { color: var(--ink); }
+.auth-tabs a.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+:root[data-theme="dark"] .auth-tabs a.active { background: var(--line); }
 
-.form-group input {
-  padding: 12px;
-  border-radius: var(--radius-m);
-  border: 1px solid #cce5dc;
-  background: var(--surface-soft);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), var(--shadow-1);
-  transition: border-color .15s ease, box-shadow .15s ease;
-  color: #cce5dc;
-}
+.pw { position: relative; }
+.pw .input { padding-right: 50px; }
+.pw .icon-btn { position: absolute; right: 7px; top: 6px; }
 
-.form-group input:focus-visible {
-  border-color: var(--brand-500);
-  box-shadow: var(--ring), var(--shadow-1);
-  outline: none;
-}
-
-.form-group input:user-invalid { 
-  border-color: #F27575; 
-}
-
-.form-group input:user-valid { 
-  border-color: #3CCB9E; 
-}
-
-
-/* Single-column when needed */
-@media (max-width: 480px){
-  .form-group{ grid-template-columns: 1fr; }
-}
-
-.signup-button{
-  padding: 12px; border-radius: var(--radius-m);
-  border: none; font-weight: 900;
-  background: linear-gradient(180deg, var(--brand-400), var(--brand-700));
-  color: #06231A; cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), var(--shadow-2);
-  transition: transform .08s ease, filter .15s ease;
-}
-.signup-button:hover{ filter: brightness(1.06); }
-.signup-button:active{ transform: translateY(1px); }
-
-.forgot-password{
-  text-align: center; margin-top: 10px; color: var(--muted);
-}
-.forgot-password a{
-  color: var(--brand-800); text-decoration: none; font-weight: 600;
-}
-.forgot-password a:hover{ text-decoration: underline; }
-
-/* Inline status helpers */
-.is-error{ border-color:#F27575 !important; box-shadow: 0 0 0 3px rgba(242,117,117,.2) !important; }
-.is-success{ border-color:#3CCB9E !important; box-shadow: 0 0 0 3px rgba(60,203,158,.2) !important; }
-
-/* ---------- Dark mode ---------- */
-@media (prefers-color-scheme: dark){
-  :root{
-    --ink: #E7F5F0;
-    --muted: #A5BDC9;
-    --surface: #0F1A1F;
-    --surface-soft: #0C161A;
-    --border: #143438;
-    --ring: 0 0 0 4px color-mix(in oklab, var(--brand-500) 32%, transparent);
-    --shadow-1: 0 2px 6px rgba(0,0,0,.5);
-    --shadow-2: 0 14px 30px rgba(0,0,0,.6);
-  }
-  .signup-container,
-  .login-form input{
-    background: var(--surface);
-    color: var(--ink);
-  }
-  .form-group input{
-    background: var(--surface-soft);
-    color: var(--ink);
-  }
-  .brand-logo{ color: var(--brand-300); }
-}
-
-/* ---------- Responsive shell ---------- */
-@media (max-width: 900px){
-  .signup-page{
-    grid-template-columns: 1fr;
-    justify-items: center;
-    text-align: center;
-  }
-  .motto-section p{ margin-inline: auto; }
-}
-
-/* Utility: visually hidden text for accessibility (e.g., form labels) */
-.visually-hidden{
-  position: absolute !important;
-  width: 1px; height: 1px;
-  padding: 0; margin: -1px; overflow: hidden;
-  clip: rect(0,0,0,0); white-space: nowrap; border: 0;
-}
-
-/* Wrap each input + error text nicely */
-.login-form .input-wrap {
-  display: flex;
-  flex-direction: column;
-}
-
-/* General error message at top of form */
-.form-error {
-  width: 100%;
-  background: rgba(242, 117, 117, 0.12);
-  color: #ffd3d3;
-  border: 1px solid rgba(242, 117, 117, 0.35);
-  border-radius: 10px;
-  padding: 8px 10px;
-  margin-bottom: 8px;
-}
-
-/* Field-level error text */
-.field-error {
-  margin-top: 6px;
-  color: #ffb3b3;
-  font-size: 12px;
-}
-
-/* Error outline for inputs (you already have helpers; this matches them) */
-.is-error {
-  border-color: #F27575 !important;
-  box-shadow: 0 0 0 3px rgba(242, 117, 117, .2) !important;
-}
-
-/* Disabled state */
-.login-button[disabled] {
-  opacity: .7;
-  cursor: not-allowed;
-}
-
-.signup-form .input-wrap { display:flex; flex-direction:column; }
-.help-text { margin-top:6px; font-size:12px; color: var(--muted); }
-.form-error {
-  width:100%;
-  background: rgba(242,117,117,.12);
-  color:#ffd3d3;
-  border:1px solid rgba(242,117,117,.35);
-  border-radius:10px;
-  padding:8px 10px;
-  margin-bottom:8px;
-}
-.field-error { margin-top:6px; color:#ffb3b3; font-size:12px; }
-.is-error {
-  border-color:#F27575 !important;
-  box-shadow:0 0 0 3px rgba(242,117,117,.2) !important;
-}
-.signup-button[disabled]{ opacity:.7; cursor:not-allowed; }
-/* full-bleed navbar so the logo hugs the left edge */
-.navbar-container{
-  max-width: none;      /* remove centering */
-  margin: 0;
-  padding-left: 8px;    /* tweak to taste (0–24px) */
-  padding-right: 18px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.brand-logo{ margin-left: 0; }
-.login-form{ margin-left: auto; } /* keep login on the far right */
-/* The outer wrap can stay as-is */
-.password-wrap { }
-
-/* NEW: only this box is used for absolute positioning */
-.password-wrap .control {
-  position: relative;
-}
-
-/* Ensure consistent height and room for the icon */
-.password-input {
-  width: 100%;
-  height: 48px;                 /* match your other inputs */
-  line-height: 48px;
-  padding-right: 44px;          /* space for eye */
-  box-sizing: border-box;
-}
-
-.forgot-password {
-  color: #13C19A;        /* link color */
-  text-decoration: none; /* no underline by default */
-  cursor: pointer;
-}
-
-.forgot-password:hover {
-  text-decoration: underline; /* underline only on hover */
-}
-
-
-/* Eye button sits INSIDE the input, transparent */
-.toggle-visibility {
-  position: absolute;
-  top: 50%;
-  right: 12px;                  /* tweak to align with your border radius */
-  transform: translateY(-50%);
-  background: transparent;      /* no blue background */
-  border: none;
-  padding: 0;
-  margin: 0;
-  width: 28px;                  /* hit target */
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #9aa5b1;               /* match your theme */
-  cursor: pointer;
-  z-index: 1;                   /* above input */
-}
-
-/* Optional: better focus/hover */
-.toggle-visibility:hover { color: #e6eef3; }
-.toggle-visibility:focus-visible {
-  outline: 2px solid var(--accent, #22d3ee);
-  outline-offset: 2px;
-}
-
-/* If your inputs have dark backgrounds, make sure the SVG inherits color */
-.toggle-visibility svg { display: block; }
-.password-wrap .control {
-  position: relative;
-}
-
-
-.toggle-visibility {
-  position: absolute;
-  top: 50%;
-  right: 12px;             /* nudge to align with your rounded border */
-  transform: translateY(-50%);
-  background: transparent; /* no blue background */
-  border: none;
-  padding: 0;
-  margin: 0;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #9aa5b1;          /* match your theme */
-  cursor: pointer;
-}
-
-.toggle-visibility:hover { color: #ffffff; }
-.toggle-visibility:focus-visible {
-  outline: 2px solid var(--accent, #22d3ee);
-  outline-offset: 2px;
-}
-.forgot-password {
-  display: inline-block;
-  margin-top: 10px;
-  color: #0b63ff;
-  text-decoration: none;
-  cursor: pointer;
-}
-.forgot-password:hover {
-  text-decoration: underline;
-}
-/* BUGFIX: rogue giant black circle on Forgot Password */
-body > svg {
-  position: static !important;
-  width: auto !important;
-  height: auto !important;
-  display: inline !important;
-  border-radius: 0 !important;
-  background: none !important;
-}
-
-/* keep toast icons small */
-.Toastify__toast svg {
-  width: 20px !important;
-  height: 20px !important;
-  flex: 0 0 auto;
-}
-
-/* Keep the toast above everything and clickable */
-.Toastify__toast-container { z-index: 2147483647 !important; }
-.Toastify__toast,
-.Toastify__toast * { pointer-events: auto !important; }
-
-/* Make sure the actual button gets the click, not its child icon */
-.Toastify__close-button { pointer-events: auto !important; }
-.Toastify__close-button > * { pointer-events: none !important; }
-/* make sure toast and the X can actually receive pointer events */
-.Toastify__toast-container { z-index: 2147483647 !important; }
-.Toastify__toast,
-.Toastify__toast * { pointer-events: auto !important; }
-
-/* the close button should get the pointer, not its icon */
-.Toastify__close-button { pointer-events: auto !important; }
-.Toastify__close-button > * { pointer-events: none !important; }
-
-/* optional, nicer hit area */
-.toast-close {
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-  font-size: 18px;
-  line-height: 1;
-  padding: 6px;
-  position: absolute;
-  right: 6px;
-  top: 6px;
-}
-/* What's New section */
-.motto-section {
-  color: var(--ink);
-  text-shadow: 0 1px 0 rgba(0,0,0,.15);
-}
-
-.motto-section h1 {
-  font-size: clamp(32px, 4vw, 72px);
-  font-weight: 900;
-  margin-bottom: 1.5rem;
-  color: white;
-}
-#version{
-  color: var(--brand-500);
-  text-align: left;
-}
-
-.features-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 18px;
-}
-
-.features-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-.features-list .icon {
-  flex-shrink: 0;
-  width: 42px;
-  height: 42px;
-  border-radius: var(--radius-m);
-  display: grid;
-  place-items: center;
-  background: color-mix(in oklab, var(--brand-400) 20%, transparent);
-  color: var(--brand-500);
-  box-shadow: var(--shadow-1);
-}
-
-.features-list span {
-  font-size: clamp(16px, 1.6vw, 20px);
-  line-height: 1.4;
-  color: var(--ink);
-}
-
-.features-list strong {
-  color: var(--brand-600);
-  font-weight: 800;
+@media (max-width: 900px) {
+  .auth { grid-template-columns: 1fr; }
+  .auth-hero { position: relative; height: auto; min-height: 0; padding: 22px 20px 168px; }
+  .auth-pitch { margin-top: 26px; }
+  .auth-pitch h1 { max-width: none; font-size: clamp(34px, 10vw, 54px); }
+  .auth-pitch p { margin-top: 12px; font-size: 16px; }
+  .auth-art { height: 158px; }
+  .auth-panel { padding: 28px 20px 48px; }
 }

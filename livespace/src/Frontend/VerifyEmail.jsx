@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { auth } from "./firebase";
 import { sendEmailVerification, onAuthStateChanged } from "firebase/auth";
 import { toast } from "react-toastify";
+import AuthShell from "./AuthShell";
+import { withContinueUrl } from "./authLinks";
 
 export default function VerifyEmail() {
   const [user, setUser] = useState(() => auth.currentUser);
@@ -55,13 +57,7 @@ export default function VerifyEmail() {
         return;
       }
 
-      // Optional but recommended: ensure the return URL is authorized in Firebase Console
-      const actionCodeSettings = {
-        url: `${window.location.origin}/login`,
-        handleCodeInApp: false,
-      };
-
-      await sendEmailVerification(u, actionCodeSettings);
+      await withContinueUrl("/login", (settings) => sendEmailVerification(u, settings));
       toast.success(`Verification email sent to ${u.email}`);
       setCooldown(60); // basic anti-spam throttle
     } catch (e) {
@@ -90,15 +86,19 @@ export default function VerifyEmail() {
   };
 
   return (
-    <div className="verify-shell">
-      <h1>Verify your email</h1>
-      <p>
+    <AuthShell showTabs={false}>
+      <h2>Check your inbox</h2>
+      <p className="auth-lead">
         We sent a verification link to <strong>{user?.email || "your email"}</strong>.
-        Open that email and click the link(Check your Spam folder).
+        Open it and you'll be let in here automatically. Nothing there? Look in your spam folder.
       </p>
-      <button onClick={resend} disabled={sending || !user || cooldown > 0}>
-        {sending ? "Sending…" : cooldown > 0 ? `Resend (${cooldown})` : "Resend verification email"}
+      <button
+        className="btn btn-primary btn-block"
+        onClick={resend}
+        disabled={sending || !user || cooldown > 0}
+      >
+        {sending ? "Sending…" : cooldown > 0 ? `Send again in ${cooldown}s` : "Send the email again"}
       </button>
-    </div>
+    </AuthShell>
   );
 }

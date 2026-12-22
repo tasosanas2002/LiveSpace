@@ -29,8 +29,9 @@ import FriendRequests from "./Frontend/FriendRequests";
 import ChessApp from "./Apps/ChessApp";
 import MinesweeperApp from "./Apps/Minesweeper";
 import Events from "./Frontend/Events";
-import "react-toastify/dist/ReactToastify.css";
 import AppCenter from "./Frontend/AppCenter";
+import { Mark } from "./Frontend/Brand";
+
 /* ---------- Guard: require signed-in + verified email ---------- */
 function RequireVerified({ user, children }) {
   if (user === undefined) return null; // still loading
@@ -79,7 +80,6 @@ function AuthedLayout({ user }) {
 
   return (
     <ChatDockProvider>
-      {/* Fixed navbar (CSS does the fixing). We add a spacer below it. */}
       <Navbar
         currentUserId={user.uid}
         searchTerm={searchTerm}
@@ -87,20 +87,12 @@ function AuthedLayout({ user }) {
         handleSearch={handleSearch}
         searchResults={searchResults}
       />
-      {/* Spacer equal to navbar height so content starts below it */}
-      <div style={{ height: 56 }} />
 
-      {/* Main 3-column layout under the fixed navbar */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "240px 1fr 280px",
-          minHeight: "calc(100vh - 56px)",
-        }}
-      >
+      {/* Nav rail (a tab bar on phones), page, contacts */}
+      <div className="app-shell">
         <FeedSidebar currentUserId={user.uid} />
 
-        <main style={{ overflow: "auto" }}>
+        <main className="app-main">
           <Outlet />
         </main>
 
@@ -132,13 +124,22 @@ export default function App() {
     return () => unsub();
   }, []);
 
-  if (user === undefined) return null;
+  if (user === undefined) {
+    return (
+      <div className="app-loading">
+        <Mark title="Loading Livespace" />
+      </div>
+    );
+  }
 
   return (
     <Router>
       <Routes>
-        {/* Public routes (default = Signup) */}
-        <Route path="/" element={<Signup />} />
+        {/* Public routes (default = Signup; signed-in members go straight to the feed) */}
+        <Route
+          path="/"
+          element={user?.emailVerified ? <Navigate to="/feed" replace /> : <Signup />}
+        />
         <Route path="/login" element={<Login />} />
         <Route path="/verify" element={<VerifyEmail />} />
 

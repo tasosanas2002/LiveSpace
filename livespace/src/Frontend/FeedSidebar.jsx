@@ -11,6 +11,9 @@ import {
   orderBy,
   limit as qlimit,
 } from "firebase/firestore";
+import {
+  CalendarDays, Gamepad2, House, Images, MessageCircle, User, UserPlus,
+} from "lucide-react";
 import "./FeedSidebar.css";
 
 const FALLBACK = "https://i.imgur.com/qzsiOuh.png";
@@ -106,107 +109,38 @@ export default function FeedSidebar({ currentUserId }) {
     return unsub;
   }, [currentUserId]);
 
-  const Item = ({ label, to, icon, badge = 0 }) => {
-    const active = pathname === to;
-    return (
-      <button
-        className={`ls-item ${active ? "active" : ""}`}
-        onClick={() => nav(to)}
-      >
-        <span className="ls-ic" aria-hidden="true">{icon}</span>
-        <span className="ls-text">{label}</span>
-        {badge > 0 && <span className="ls-badge">{badge}</span>}
-      </button>
-    );
-  };
+  const items = [
+    { label: "Feed", to: "/feed", Icon: House },
+    { label: "Profile", to: `/profile/${currentUserId}`, Icon: User, desktopOnly: true },
+    { label: "Messages", to: "/messages", Icon: MessageCircle, badge: unreadMsgCount },
+    { label: "Friend requests", to: "/friendrequests", Icon: UserPlus, badge: friendReqCount, desktopOnly: true },
+    { label: "Events", to: "/events", Icon: CalendarDays, badge: upcomingCount },
+    { label: "Photos", to: "/photos", Icon: Images },
+    { label: "Apps", to: "/apps", Icon: Gamepad2 },
+  ];
 
   return (
-    <aside className="ls-wrap">
-      <div className="ls-me" onClick={() => nav(`/profile/${currentUserId}`)}>
-        <img src={me.photo || FALLBACK} alt="Me" />
-        <div className="ls-me-name">{me.name || "Profile"}</div>
-      </div>
+    <nav className="rail" aria-label="Main">
+      <button className="rail-me" onClick={() => nav(`/profile/${currentUserId}`)}>
+        <img className="avatar" src={me.photo || FALLBACK} alt="" />
+        <span>{me.name || "Profile"}</span>
+      </button>
 
-      <Item
-        label="Profile"
-        to={`/profile/${currentUserId}`}
-        icon={
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.33 0-8 2.17-8 4.5V21h16v-2.5C20 16.17 16.33 14 12 14z"
-              fill="currentColor"
-            />
-          </svg>
-        }
-      />
-
-      <Item
-        label="Photos"
-        to="/photos"
-        icon={
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M21 5H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm-1 12H4l4.5-6 3.5 4.5 2.5-3L20 17z"
-              fill="currentColor"
-            />
-          </svg>
-        }
-      />
-
-      <Item
-        label="Friend Requests"
-        to="/friendrequests"
-        badge={friendReqCount}
-        icon={
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zM8 11c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.67 0-8 1.34-8 4v2h10v-2c0-2.66-5.33-4-8-4zm8 0c-.3 0-.63.02-1 .05 1.16.84 2 1.96 2 3.45V19h7v-2c0-2.66-5.33-4-8-4z"
-              fill="currentColor"
-            />
-          </svg>
-        }
-      />
-
-      <Item
-        label="Messages"
-        to="/messages"
-        badge={unreadMsgCount}
-        icon={
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"
-              fill="currentColor"
-            />
-          </svg>
-        }
-      />
-
-      <Item
-        label="Calendar"
-        to="/events"
-        badge={upcomingCount}
-        icon={
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M7 2v2H5a2 2 0 0 0-2 2v2h18V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm14 8H3v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V10z"
-              fill="currentColor"
-            />
-          </svg>
-        }
-      />
-
-      <Item
-  label="App Center"
-  to="/apps"
-  badge={unreadMsgCount}
-  icon={
-    <img
-      src="/photos/LiveStore.png"
-      alt="Livespace App Center"
-      className="sidebar-icon"
-    />
-  }
-/>
-    </aside>
+      {items.map(({ label, to, Icon, badge = 0, desktopOnly }) => {
+        const active = pathname === to || pathname.startsWith(`${to}/`);
+        return (
+          <button
+            key={to}
+            className={`rail-item ${active ? "is-active" : ""} ${desktopOnly ? "is-desktop" : ""}`}
+            aria-current={active ? "page" : undefined}
+            onClick={() => nav(to)}
+          >
+            <Icon size={22} aria-hidden="true" />
+            <span className="rail-label">{label}</span>
+            {badge > 0 && <span className="rail-badge">{badge}</span>}
+          </button>
+        );
+      })}
+    </nav>
   );
 }

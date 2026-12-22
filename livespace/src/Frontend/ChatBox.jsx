@@ -3,6 +3,7 @@ import {
   addDoc, collection, doc, getDoc, getDocs, onSnapshot,
   orderBy, query, serverTimestamp, setDoc, where, limit as qlimit
 } from "firebase/firestore";
+import { ChevronDown, ChevronUp, SendHorizontal, X } from "lucide-react";
 import { db } from "./firebase";
 
 const BEEP = "/sounds/message.mp3";
@@ -88,6 +89,12 @@ else {
     return () => { alive = false; try { unsub(); } catch {} };
   }, [me, peer?.id]);
 
+  // Keep the newest message in view
+  const listRef = useRef(null);
+  useEffect(() => {
+    if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
+  }, [msgs.length, minimized]);
+
   const canSend = text.trim().length > 0 && !!threadId;
 
   const send = async () => {
@@ -119,112 +126,49 @@ else {
   };
 
   return (
-    <div
-      style={{
-        width: 320,
-        background: "#0f172a",
-        color: "#e2e8f0",
-        border: "1px solid rgba(255,255,255,0.12)",
-        borderRadius: 10,
-        overflow: "hidden",
-        boxShadow: "0 10px 30px rgba(0,0,0,0.35)",
-        display: "flex",
-        flexDirection: "column",
-        height: minimized ? 44 : 400,
-      }}
-    >
-      {/* header */}
-      <div
-        style={{
-          height: 44,
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          padding: "0 10px",
-          borderBottom: "1px solid rgba(255,255,255,0.08)",
-          background: "rgba(17,24,39,0.9)",
-          cursor: "default",
-        }}
-      >
-        <img
-          src={peer.photo}
-          alt={peer.name}
-          style={{ width: 26, height: 26, borderRadius: 9999, objectFit: "cover" }}
-        />
-        <div style={{ fontWeight: 700, fontSize: 14, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {peer.name}
-        </div>
-        <button className="btn btn-ghost" onClick={() => setMinimized(m => !m)} style={{ padding: "2px 6px" }}>
-          {minimized ? "▲" : "—"}
+    <section className={`chatbox ${minimized ? "is-min" : ""}`} aria-label={`Chat with ${peer.name}`}>
+      <header className="chatbox-head">
+        <img className="avatar sm" src={peer.photo} alt="" />
+        <div className="chatbox-name">{peer.name}</div>
+        <button
+          className="icon-btn sm"
+          onClick={() => setMinimized((m) => !m)}
+          aria-label={minimized ? "Expand chat" : "Minimize chat"}
+        >
+          {minimized ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
         </button>
-        <button className="btn btn-ghost" onClick={onClose} style={{ padding: "2px 6px" }}>
-          ✕
+        <button className="icon-btn sm" onClick={onClose} aria-label="Close chat">
+          <X size={18} />
         </button>
-      </div>
+      </header>
 
-      {/* messages */}
       {!minimized && (
         <>
-          <div
-            style={{
-              flex: 1,
-              overflowY: "auto",
-              padding: 10,
-              display: "flex",
-              flexDirection: "column",
-              gap: 8,
-              background: "#0b1220",
-            }}
-          >
-            {msgs.map(m => {
-              const mine = m.senderId === me;
-              return (
-                <div key={m.id} style={{ display: "flex", justifyContent: mine ? "flex-end" : "flex-start" }}>
-                  <div
-                    style={{
-                      maxWidth: "78%",
-                      background: mine ? "#1d4ed8" : "rgba(255,255,255,0.06)",
-                      color: "#fff",
-                      padding: "8px 10px",
-                      borderRadius: mine ? "12px 12px 4px 12px" : "12px 12px 12px 4px",
-                      whiteSpace: "pre-wrap",
-                      wordBreak: "break-word",
-                      fontSize: 14,
-                      lineHeight: 1.35,
-                    }}
-                  >
-                    {m.text}
-                  </div>
-                </div>
-              );
-            })}
+          <div className="chatbox-list" ref={listRef}>
+            {msgs.length === 0 && <p className="chatbox-empty">Say hi to {peer.name}.</p>}
+            {msgs.map((m) => (
+              <div key={m.id} className={`chatbox-msg ${m.senderId === me ? "is-mine" : ""}`}>
+                {m.text}
+              </div>
+            ))}
           </div>
 
-          {/* composer */}
-          <div style={{ padding: 8, borderTop: "1px solid rgba(255,255,255,0.08)", background: "#0f172a" }}>
+          <div className="chatbox-composer">
             <textarea
+              className="input"
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={onKey}
-              rows={2}
-              placeholder="Write a message…"
-              style={{
-                width: "100%",
-                resize: "none",
-                padding: 8,
-                borderRadius: 8,
-                border: "1px solid #334155",
-                background: "#0b1220",
-                color: "#fff",
-                fontSize: 14,
-              }}
+              rows={1}
+              placeholder="Write a message"
+              aria-label="Message"
             />
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 6 }}>
-              <button className="btn btn-primary" onClick={send} disabled={!canSend}>Send</button>
-            </div>
+            <button className="icon-btn chatbox-send" onClick={send} disabled={!canSend} aria-label="Send">
+              <SendHorizontal size={19} />
+            </button>
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 }
