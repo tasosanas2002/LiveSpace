@@ -1,0 +1,8 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+[build.environment]
+  # The Firebase web API key is public by design: it ships to the browser and is
+  # protected by Firebase Security Rules, not secrecy. These are the only places
+  # it appears, so only they are exempt. Everything else is still scanned.
+  # Never put a real secret in a REACT_APP_* variable: it would end up in the bundle.
+  SECRETS_SCAN_OMIT_PATHS = "**/build/static/js/**,**/firebase-messaging-sw.js"
