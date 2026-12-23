@@ -118,29 +118,49 @@ export default function FeedSidebar({ currentUserId }) {
     { label: "Photos", to: "/photos", Icon: Images },
     { label: "Apps", to: "/apps", Icon: Gamepad2 },
   ];
+  const groups = [
+    { title: "Your space", items: items.slice(0, 4) },
+    { title: "Explore", items: items.slice(4) },
+  ];
 
   return (
     <nav className="rail" aria-label="Main">
-      <button className="rail-me" onClick={() => nav(`/profile/${currentUserId}`)}>
-        <img className="avatar" src={me.photo || FALLBACK} alt="" />
-        <span>{me.name || "Profile"}</span>
-      </button>
+      <div className="rail-links">
+        {groups.map(({ title, items: groupItems }) => (
+          <section className="rail-group" key={title} aria-label={title}>
+            <h2 className="rail-heading">{title}</h2>
+            {groupItems.map(({ label, to, Icon, badge = 0, desktopOnly }) => {
+              const active = pathname === to || pathname.startsWith(`${to}/`);
+              return (
+                <button
+                  key={to}
+                  className={`rail-item ${active ? "is-active" : ""} ${desktopOnly ? "is-desktop" : ""}`}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => nav(to)}
+                >
+                  <Icon size={21} aria-hidden="true" />
+                  <span className="rail-label">{label}</span>
+                  {badge > 0 && <span className="rail-badge">{badge}</span>}
+                </button>
+              );
+            })}
+          </section>
+        ))}
+      </div>
 
-      {items.map(({ label, to, Icon, badge = 0, desktopOnly }) => {
-        const active = pathname === to || pathname.startsWith(`${to}/`);
-        return (
-          <button
-            key={to}
-            className={`rail-item ${active ? "is-active" : ""} ${desktopOnly ? "is-desktop" : ""}`}
-            aria-current={active ? "page" : undefined}
-            onClick={() => nav(to)}
-          >
-            <Icon size={22} aria-hidden="true" />
-            <span className="rail-label">{label}</span>
-            {badge > 0 && <span className="rail-badge">{badge}</span>}
-          </button>
-        );
-      })}
+      <div className="rail-footer">
+        <button
+          className="rail-account"
+          onClick={() => nav(`/profile/${currentUserId}`)}
+          aria-label={`Open ${me.name || "your"} profile`}
+        >
+          <img className="avatar" src={me.photo || FALLBACK} alt="" />
+          <span className="rail-account-copy">
+            <strong>{me.name || "Profile"}</strong>
+            <small>View your profile</small>
+          </span>
+        </button>
+      </div>
     </nav>
   );
 }
