@@ -19,7 +19,7 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { auth, db, storage } from "./firebase";
 import Likefeature from "./Likefeature";
 import Comments from "./Comments";
-import { ImagePlus, Pencil, Trash2, X } from "lucide-react";
+import { ChevronRight, ImagePlus, Pencil, Smile, Sparkles, Trash2, X } from "lucide-react";
 import { Mark } from "./Brand";
 import "./Feed.css";
 
@@ -253,12 +253,35 @@ export default function Feed() {
     <div className="feed">
       <h1 className="sr-only">Feed</h1>
 
+      <header className="feed-header">
+        <div>
+          <span className="feed-eyebrow">Make yourself at home</span>
+          <h1>Your feed.</h1>
+          <p>A little closer to the people who matter.</p>
+        </div>
+        <Sparkles className="feed-header-spark" size={30} aria-hidden="true" />
+      </header>
+
+      <section className="feed-welcome" aria-label="Your Livespace">
+        <div>
+          <span>A space that feels like you</span>
+          <h2>Your space. Your people.</h2>
+          <p>Big news, little moments, and everything in between.</p>
+        </div>
+        <div className="feed-welcome-art" aria-hidden="true">
+          <span className="welcome-orb welcome-orb-one" />
+          <span className="welcome-orb welcome-orb-two" />
+          <span className="welcome-chat"><b>you</b></span>
+          <Sparkles size={28} />
+        </div>
+      </section>
+
       {/* composer */}
       <section className="card compose" aria-label="New post">
         <img className="avatar" src={myMini?.photo || FALLBACK} alt="" />
         <div className="compose-main">
           <textarea
-            placeholder="What's on your mind?"
+            placeholder="What's on your mind, Tasos?"
             aria-label="What's on your mind?"
             rows={2}
             value={postText}
@@ -274,28 +297,40 @@ export default function Feed() {
           )}
           {createError && <p className="field-error" role="alert">{createError}</p>}
           <div className="compose-row">
-            <label className="btn">
-              <ImagePlus size={18} aria-hidden="true" /> Photo
-              <input
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                onChange={(e) => {
-                  setPostFile(e.target.files?.[0] || null);
-                  e.target.value = "";
-                }}
-              />
-            </label>
+            <div className="compose-actions">
+              <label className="compose-action">
+                <ImagePlus size={18} aria-hidden="true" /> Photo
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(e) => {
+                    setPostFile(e.target.files?.[0] || null);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <button type="button" className="compose-action" onClick={() => setPostText((t) => `${t}${t ? " " : ""}\u2728`)}>
+                <Smile size={18} aria-hidden="true" /> Feeling
+              </button>
+            </div>
             <button
-              className="btn btn-primary"
+              className="btn btn-primary share-post"
               disabled={creating || (!postText.trim() && !postFile)}
               onClick={createPost}
             >
-              {creating ? "Posting…" : "Post"}
+              {creating ? "Posting…" : "Share post"}
+              {!creating && <ChevronRight size={17} aria-hidden="true" />}
             </button>
           </div>
         </div>
       </section>
+
+      <nav className="feed-tabs" aria-label="Feed filters">
+        <button className="is-active" type="button">For you</button>
+        <button type="button">Following</button>
+        <button className="feed-sort" type="button">Latest <ChevronRight size={14} /></button>
+      </nav>
 
       {/* posts */}
       {loading &&

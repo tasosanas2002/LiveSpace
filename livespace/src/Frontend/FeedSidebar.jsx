@@ -12,7 +12,8 @@ import {
   limit as qlimit,
 } from "firebase/firestore";
 import {
-  CalendarDays, Gamepad2, House, Images, MessageCircle, User, UserPlus,
+  CalendarDays, Compass, Gamepad2, House, Images, MessageCircle, Settings,
+  User, UserPlus,
 } from "lucide-react";
 import "./FeedSidebar.css";
 
@@ -120,7 +121,11 @@ export default function FeedSidebar({ currentUserId }) {
   ];
   const groups = [
     { title: "Your space", items: items.slice(0, 4) },
-    { title: "Explore", items: items.slice(4) },
+    { title: "A little inspiration", items: [
+      { label: "Discover people", to: "/friendrequests", Icon: Compass },
+      ...items.slice(4),
+      { label: "Settings", to: `/profile/${currentUserId}`, Icon: Settings },
+    ] },
   ];
 
   return (

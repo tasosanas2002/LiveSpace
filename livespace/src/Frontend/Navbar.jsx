@@ -503,7 +503,7 @@ export default function Navbar({
             closeAllPopovers();
             setOpenSearch(true);
           }}
-          placeholder="Find people"
+          placeholder="Search people, find your circle..."
           aria-label="Find people by name or email"
         />
         {typedTerm && (

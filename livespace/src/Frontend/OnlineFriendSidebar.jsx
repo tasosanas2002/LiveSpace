@@ -1,6 +1,6 @@
 // src/Frontend/OnlineFriendSidebar.jsx
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   collection,
   doc,
@@ -12,6 +12,7 @@ import {
 import { auth, db } from "./firebase";
 import { watchPresence } from "./presence";
 import { useChatDock } from "./ChatDockContext";
+import { ArrowRight, Check, Quote, UsersRound } from "lucide-react";
 import "./OnlineFriendSidebar.css";
 
 const FALLBACK_AVATAR = "https://i.imgur.com/qzsiOuh.png";
@@ -31,6 +32,7 @@ function nameFromUser(u = {}) {
 export default function OnlineFriendSidebar() {
   const uid = norm(auth.currentUser?.uid);
   const nav = useNavigate();
+  const { pathname } = useLocation();
   const { openChat } = useChatDock();
 
   const [rows, setRows] = useState([]); // [{id,name,photo,online,lastActive}]
@@ -204,6 +206,68 @@ export default function OnlineFriendSidebar() {
   const onlineCount = rows.filter((r) => r.online).length;
 
   if (!uid) return null;
+
+  if (pathname === "/feed" || pathname.startsWith("/feed/")) {
+    return (
+      <aside className="contacts feed-extras" aria-label="Your feed extras">
+        <section className="extras-card make-yours">
+          <div className="extras-card-head">
+            <h2>Make it yours</h2>
+            <span>1/3</span>
+          </div>
+          <p>Small steps. Meaningful connections.</p>
+          <div className="extras-progress"><span /></div>
+          <div className="extras-task is-done">
+            <span className="task-check"><Check size={12} /></span>
+            <span>Welcome to Livespace</span>
+          </div>
+          <button className="extras-task" onClick={() => nav("/profile")}>
+            <span className="task-number">2</span>
+            <span>Share your first moment</span>
+            <ArrowRight size={14} />
+          </button>
+          <button className="extras-task" onClick={() => nav("/friendrequests")}>
+            <span className="task-number">3</span>
+            <span>Find your people</span>
+            <ArrowRight size={14} />
+          </button>
+        </section>
+
+        <section className="extras-card circle-card">
+          <div className="circle-card-head">
+            <h2>Your circle</h2>
+            <span><i /> {onlineCount} online</span>
+          </div>
+          <div className="circle-illustration" aria-hidden="true">
+            <UsersRound size={26} />
+          </div>
+          <h3>Better together.</h3>
+          {rows.length > 0 ? (
+            <p>When your friends are online,<br />they'll find you right here.</p>
+          ) : (
+            <p>When your friends are online,<br />you'll find them right here.</p>
+          )}
+          <button className="extras-link" onClick={() => nav("/friendrequests")}>
+            Find friends <ArrowRight size={15} />
+          </button>
+        </section>
+
+        <section className="extras-card reminder-card">
+          <Quote size={18} aria-hidden="true" />
+          <h3>The best part of life<br />is who you share it with.</h3>
+          <span>A little reminder</span>
+          <div className="reminder-spark reminder-spark-one" />
+          <div className="reminder-spark reminder-spark-two" />
+        </section>
+
+        <nav className="extras-footer" aria-label="Footer">
+          <button onClick={() => nav("/profile")}>About</button>
+          <button onClick={() => nav("/profile")}>Privacy</button>
+          <button onClick={() => nav("/profile")}>Terms</button>
+        </nav>
+      </aside>
+    );
+  }
 
   return (
     <aside className="contacts" aria-label="Contacts">
