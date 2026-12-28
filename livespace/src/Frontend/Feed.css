@@ -28,7 +28,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #b09ae1;
+  background: var(--feed-warm);
   box-shadow: 0 0 0 4px var(--aqua-soft);
 }
 .feed-header h1 {
@@ -66,12 +66,12 @@
   display: flex;
   align-items: center;
   padding: 30px 34px;
-  border: 1px solid #eae3f4;
+  border: 1px solid #ebe5dc;
   border-radius: 24px;
   background:
     radial-gradient(circle at 84% 24%, rgba(255, 255, 255, .9), transparent 27%),
-    linear-gradient(112deg, #f0eafb 0%, #f6f0fb 52%, #fcedee 100%);
-  box-shadow: 0 12px 34px -28px rgba(84, 57, 122, .42);
+    linear-gradient(112deg, #eaf1f7 0%, #f5f2ee 51%, #fce9df 100%);
+  box-shadow: 0 12px 34px -28px rgba(53, 70, 88, .34);
 }
 .feed-welcome-copy {
   position: relative;
@@ -79,7 +79,7 @@
   max-width: 390px;
 }
 .welcome-kicker {
-  color: #8573a5;
+  color: #b56d53;
   font-size: 9px;
   font-weight: 850;
   letter-spacing: .16em;
@@ -87,7 +87,7 @@
 }
 .feed-welcome h2 {
   margin: 10px 0 9px;
-  color: #302b42;
+  color: #27394f;
   font-size: clamp(25px, 3vw, 31px);
   font-weight: 620;
   letter-spacing: -.04em;
@@ -96,7 +96,7 @@
 .feed-welcome p {
   max-width: 340px;
   margin: 0;
-  color: #787287;
+  color: #687586;
   font-size: 13px;
   line-height: 1.65;
 }
@@ -105,12 +105,12 @@
   align-items: center;
   gap: 7px;
   margin-top: 17px;
-  color: #7055a8;
+  color: #315b83;
   font-size: 12px;
   font-weight: 720;
   text-decoration: none;
 }
-.welcome-link:hover { gap: 11px; color: #553891; }
+.welcome-link:hover { gap: 11px; color: #24466a; }
 .welcome-link, .welcome-link svg { transition: color .16s ease, gap .16s ease; }
 .feed-welcome-art {
   position: absolute;
@@ -125,23 +125,23 @@
   right: 36px;
   width: 116px;
   height: 116px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, .92), #e8ddfb);
-  box-shadow: inset 0 0 0 1px rgba(134, 106, 188, .12);
+  background: linear-gradient(145deg, rgba(255, 255, 255, .92), #dce9f3);
+  box-shadow: inset 0 0 0 1px rgba(72, 111, 148, .12);
 }
 .welcome-orb-two {
   right: 8px;
   bottom: 24px;
   width: 62px;
   height: 62px;
-  background: #f9e2e5;
-  box-shadow: 0 8px 22px rgba(174, 116, 146, .12);
+  background: #ffe0d2;
+  box-shadow: 0 8px 22px rgba(191, 119, 87, .14);
 }
 .welcome-orbit {
   top: 19px;
   right: 16px;
   width: 158px;
   height: 158px;
-  border: 1px solid rgba(143, 117, 188, .22);
+  border: 1px solid rgba(72, 111, 148, .24);
 }
 .welcome-chat {
   position: absolute;
@@ -153,10 +153,10 @@
   height: 60px;
   border: 3px solid rgba(255, 255, 255, .8);
   border-radius: 22px 22px 22px 8px;
-  background: linear-gradient(145deg, #9474d5, #7755c1);
+  background: linear-gradient(145deg, #456f98, #2f587f);
   color: #fff;
   transform: rotate(-8deg);
-  box-shadow: 0 14px 24px rgba(103, 76, 158, .22);
+  box-shadow: 0 14px 24px rgba(47, 88, 127, .24);
 }
 .welcome-note {
   position: absolute;
@@ -172,7 +172,7 @@
   width: 31px;
   height: 31px;
   border-radius: 11px;
-  background: #dca2b1;
+  background: #e0b65c;
   font-size: 17px;
   transform: rotate(9deg);
 }
@@ -182,7 +182,7 @@
   width: 37px;
   height: 37px;
   border-radius: 13px;
-  background: #8a72c6;
+  background: #d98b6d;
   font-size: 23px;
   transform: rotate(-9deg);
 }
@@ -190,13 +190,13 @@
   position: absolute;
   top: 35px;
   left: 26px;
-  color: #8f74c5;
+  color: #d18465;
 }
 :root[data-theme="dark"][data-page="feed"] .feed-welcome {
   border-color: var(--line);
   background:
-    radial-gradient(circle at 84% 24%, rgba(180, 152, 230, .1), transparent 27%),
-    linear-gradient(112deg, #29243a 0%, #292435 52%, #33252f 100%);
+    radial-gradient(circle at 84% 24%, rgba(136, 169, 199, .12), transparent 27%),
+    linear-gradient(112deg, #263543 0%, #29323b 52%, #3b302d 100%);
 }
 :root[data-theme="dark"][data-page="feed"] .feed-welcome h2 { color: var(--ink); }
 :root[data-theme="dark"][data-page="feed"] .feed-welcome p { color: var(--muted); }
@@ -207,12 +207,12 @@
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 20px;
-  box-shadow: 0 8px 22px -20px rgba(46, 35, 69, .3);
+  box-shadow: 0 8px 22px -20px rgba(36, 52, 72, .28);
   transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 .compose:focus-within {
   border-color: color-mix(in srgb, var(--brand) 36%, var(--line));
-  box-shadow: 0 10px 28px -20px rgba(90, 67, 135, .38), 0 0 0 3px var(--aqua-soft);
+  box-shadow: 0 10px 28px -20px rgba(53, 82, 112, .34), 0 0 0 3px var(--aqua-soft);
 }
 .compose > .avatar {
   width: 44px;
@@ -239,7 +239,7 @@
   font-size: 15px;
   resize: vertical;
 }
-.compose textarea::placeholder { color: #a09bad; opacity: 1; }
+.compose textarea::placeholder { color: #929ba5; opacity: 1; }
 .compose-row {
   display: flex;
   align-items: center;
@@ -266,7 +266,8 @@
   transition: background .16s ease, color .16s ease, transform .16s ease;
 }
 .compose-action:hover { background: var(--surface-2); color: var(--brand); transform: translateY(-1px); }
-.compose-action svg { color: #967acb; }
+.compose-action svg { color: var(--brand); }
+.compose-actions > :nth-child(2) svg { color: var(--coral); }
 .share-post {
   min-height: 38px;
   padding: 7px 14px;
@@ -275,7 +276,7 @@
   color: #fff;
   font-size: 12px;
   font-weight: 700;
-  box-shadow: 0 6px 14px -8px rgba(91, 62, 149, .75);
+  box-shadow: 0 6px 14px -8px rgba(38, 71, 103, .7);
 }
 .share-post:hover { background: var(--aqua-hover); color: #fff; }
 .share-post:disabled { box-shadow: none; }
@@ -327,11 +328,11 @@
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 20px;
-  box-shadow: 0 8px 24px -22px rgba(46, 35, 69, .32);
+  box-shadow: 0 8px 24px -22px rgba(36, 52, 72, .28);
   transition: box-shadow .18s ease, transform .18s ease;
 }
 .post:hover {
-  box-shadow: 0 16px 36px -28px rgba(46, 35, 69, .42);
+  box-shadow: 0 16px 36px -28px rgba(36, 52, 72, .38);
 }
 .post-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .post-who { display: flex; align-items: center; gap: 11px; padding: 0; border: 0; background: none; text-align: left; }
@@ -420,7 +421,7 @@ button.post-who:hover .post-author { color: var(--brand); }
   background:
     radial-gradient(circle at 50% 20%, var(--aqua-soft), transparent 33%),
     var(--surface);
-  box-shadow: 0 8px 24px -22px rgba(46, 35, 69, .32);
+  box-shadow: 0 8px 24px -22px rgba(36, 52, 72, .28);
 }
 .feed .empty svg.mark { width: 76px; margin-bottom: 12px; }
 .feed .empty h3 { margin: 0 0 7px; font-size: 19px; }

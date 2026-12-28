@@ -52,37 +52,43 @@
 }
 
 :root[data-page="feed"] {
-  --bg: #f7f5fa;
+  --bg: #f7f6f2;
   --surface: #ffffff;
-  --surface-2: #f4f1f8;
-  --ink: #262238;
-  --muted: #777287;
-  --line: #e8e4ee;
-  --brand: #7656bd;
-  --aqua: #8b6bd0;
-  --aqua-hover: #7656bd;
-  --aqua-soft: #eee8fa;
+  --surface-2: #f1f3f5;
+  --ink: #263448;
+  --muted: #747d89;
+  --line: #e3e6e9;
+  --brand: #315b83;
+  --aqua: #426f9a;
+  --aqua-hover: #2f587f;
+  --aqua-soft: #e7eff6;
   --on-aqua: #ffffff;
-  --coral: #c46c72;
-  --coral-soft: #fff0ef;
-  --shadow: 0 2px 6px rgba(49, 37, 76, .035), 0 16px 36px -24px rgba(49, 37, 76, .2);
-  --shadow-pop: 0 20px 50px -12px rgba(36, 28, 56, .32);
+  --coral: #cb7059;
+  --coral-soft: #fff0e9;
+  --feed-warm: #e19a73;
+  --feed-sun: #dfb252;
+  --feed-blue: #80a3c2;
+  --shadow: 0 2px 6px rgba(36, 52, 72, .035), 0 16px 36px -24px rgba(36, 52, 72, .2);
+  --shadow-pop: 0 20px 50px -12px rgba(31, 45, 62, .32);
 }
 
 :root[data-theme="dark"][data-page="feed"] {
-  --bg: #171522;
-  --surface: #211e2c;
-  --surface-2: #2a2637;
-  --ink: #f1edf9;
-  --muted: #aaa4b8;
-  --line: #3a3548;
-  --brand: #bea7ed;
-  --aqua: #a88be4;
-  --aqua-hover: #bea7ed;
-  --aqua-soft: #39304d;
-  --on-aqua: #201a2d;
-  --coral: #ff9a98;
-  --coral-soft: #442d37;
+  --bg: #171c23;
+  --surface: #202833;
+  --surface-2: #293440;
+  --ink: #edf1f5;
+  --muted: #aab4bf;
+  --line: #394653;
+  --brand: #a8c3dc;
+  --aqua: #89abc9;
+  --aqua-hover: #a8c3dc;
+  --aqua-soft: #304152;
+  --on-aqua: #1d2b39;
+  --coral: #f09a7e;
+  --coral-soft: #49332e;
+  --feed-warm: #e89c79;
+  --feed-sun: #d4ad5b;
+  --feed-blue: #88a9c7;
   --shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 16px 36px -24px rgba(0, 0, 0, .65);
   --shadow-pop: 0 24px 60px -12px rgba(0, 0, 0, .75);
 }
@@ -139,12 +145,14 @@ label { color: inherit; }
 }
 :root[data-page="feed"] .app-shell {
   background:
-    radial-gradient(ellipse at 48% 0%, rgba(226, 215, 247, .26), transparent 48%),
+    radial-gradient(ellipse at 18% 0%, rgba(215, 229, 241, .35), transparent 38%),
+    radial-gradient(ellipse at 82% 0%, rgba(249, 222, 207, .26), transparent 38%),
     var(--bg);
 }
 :root[data-theme="dark"][data-page="feed"] .app-shell {
   background:
-    radial-gradient(ellipse at 48% 0%, rgba(119, 87, 174, .12), transparent 48%),
+    radial-gradient(ellipse at 18% 0%, rgba(85, 122, 158, .14), transparent 38%),
+    radial-gradient(ellipse at 82% 0%, rgba(175, 105, 76, .09), transparent 38%),
     var(--bg);
 }
 .app-main { min-width: 0; min-height: calc(100vh - var(--nav-h) - var(--tabbar-h)); }
