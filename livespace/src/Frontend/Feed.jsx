@@ -19,7 +19,17 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { auth, db, storage } from "./firebase";
 import Likefeature from "./Likefeature";
 import Comments from "./Comments";
-import { ChevronRight, ImagePlus, Pencil, Smile, Sparkles, Trash2, X } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronRight,
+  Heart,
+  ImagePlus,
+  Pencil,
+  Smile,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Mark } from "./Brand";
 import "./Feed.css";
 
@@ -251,37 +261,44 @@ export default function Feed() {
 
   return (
     <div className="feed">
-      <h1 className="sr-only">Feed</h1>
-
       <header className="feed-header">
         <div>
-          <span className="feed-eyebrow">Make yourself at home</span>
-          <h1>Your feed.</h1>
-          <p>A little closer to the people who matter.</p>
+          <span className="feed-eyebrow"><i /> Your space, your pace</span>
+          <h1>Your people, <em>in one place.</em></h1>
+          <p>Little moments from the people who matter most.</p>
         </div>
-        <Sparkles className="feed-header-spark" size={30} aria-hidden="true" />
+        <div className="feed-header-stamp" aria-hidden="true">
+          <Sparkles size={23} />
+        </div>
       </header>
 
       <section className="feed-welcome" aria-label="Your Livespace">
-        <div>
-          <span>A space that feels like you</span>
-          <h2>Your space. Your people.</h2>
-          <p>Big news, little moments, and everything in between.</p>
+        <div className="feed-welcome-copy">
+          <span className="welcome-kicker">A little closer, every day</span>
+          <h2>Life happens<br />better together.</h2>
+          <p>Share what’s new, cheer each other on, and make this space yours.</p>
+          <a className="welcome-link" href="#feed-composer">
+            Share a moment <ArrowRight size={15} aria-hidden="true" />
+          </a>
         </div>
         <div className="feed-welcome-art" aria-hidden="true">
           <span className="welcome-orb welcome-orb-one" />
           <span className="welcome-orb welcome-orb-two" />
-          <span className="welcome-chat"><b>you</b></span>
+          <span className="welcome-orbit" />
+          <span className="welcome-chat"><Heart size={23} fill="currentColor" /></span>
+          <span className="welcome-note welcome-note-one">✦</span>
+          <span className="welcome-note welcome-note-two">♡</span>
           <Sparkles size={28} />
         </div>
       </section>
 
       {/* composer */}
-      <section className="card compose" aria-label="New post">
+      <section className="card compose" id="feed-composer" aria-label="New post">
         <img className="avatar" src={myMini?.photo || FALLBACK} alt="" />
         <div className="compose-main">
+          <span className="compose-label">Share a little something</span>
           <textarea
-            placeholder="What's on your mind, Tasos?"
+            placeholder="What’s on your mind?"
             aria-label="What's on your mind?"
             rows={2}
             value={postText}

@@ -6,6 +6,7 @@ import {
   Route,
   Navigate,
   Outlet,
+  useLocation,
 } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { ToastContainer, toast } from "react-toastify";
@@ -43,6 +44,14 @@ function RequireVerified({ user, children }) {
 /* ---------- Layout used by all authenticated pages ---------- */
 function AuthedLayout({ user }) {
   usePresence(user?.uid || null);
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (pathname === "/feed") root.dataset.page = "feed";
+    else delete root.dataset.page;
+    return () => delete root.dataset.page;
+  }, [pathname]);
 
   // Search state/logic for Navbar
   const [searchTerm, setSearchTerm] = React.useState("");
